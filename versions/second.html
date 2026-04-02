@@ -1,0 +1,3423 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StatForge — Statistical Analysis Platform</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap"
+        rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jstat@latest/dist/jstat.min.js"></script>
+    <style>
+        /* ======================== CSS VARIABLES ======================== */
+        :root {
+            --bg-primary: #060a13;
+            --bg-secondary: #0c1220;
+            --bg-card: #111a2e;
+            --bg-card-hover: #162038;
+            --bg-input: #0a1020;
+            --border: #1a2844;
+            --border-light: #243352;
+            --text-primary: #e4eaf4;
+            --text-secondary: #8a9bba;
+            --text-muted: #566a8a;
+            --accent: #22d3ee;
+            --accent-dim: rgba(34, 211, 238, 0.12);
+            --accent-hover: #06b6d4;
+            --accent-secondary: #818cf8;
+            --accent-secondary-dim: rgba(129, 140, 248, 0.12);
+            --success: #34d399;
+            --success-dim: rgba(52, 211, 153, 0.12);
+            --warning: #fbbf24;
+            --warning-dim: rgba(251, 191, 36, 0.12);
+            --danger: #f87171;
+            --danger-dim: rgba(248, 113, 113, 0.12);
+            --sidebar-w: 260px;
+            --header-h: 60px;
+            --radius: 10px;
+            --radius-sm: 6px;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #f1f5f9;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --bg-card-hover: #f8fafc;
+            --bg-input: #f1f5f9;
+            --border: #e2e8f0;
+            --border-light: #cbd5e1;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --accent: #0891b2;
+            --accent-dim: rgba(8, 145, 178, 0.08);
+            --accent-hover: #0e7490;
+            --accent-secondary: #6366f1;
+            --accent-secondary-dim: rgba(99, 102, 241, 0.08);
+            --success: #059669;
+            --success-dim: rgba(5, 150, 105, 0.08);
+            --warning: #d97706;
+            --warning-dim: rgba(217, 119, 6, 0.08);
+            --danger: #dc2626;
+            --danger-dim: rgba(220, 38, 38, 0.08);
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+        }
+
+        /* ======================== RESET & BASE ======================== */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background var(--transition), color var(--transition);
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5 {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-light);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        ::selection {
+            background: var(--accent);
+            color: #000;
+        }
+
+        input,
+        select,
+        textarea,
+        button {
+            font-family: inherit;
+        }
+
+        /* ======================== BACKGROUND ORBS ======================== */
+        .bg-orb {
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            filter: blur(100px);
+            opacity: 0.08;
+            z-index: 0;
+        }
+
+        .bg-orb-1 {
+            width: 500px;
+            height: 500px;
+            background: var(--accent);
+            top: -150px;
+            right: -100px;
+            animation: orbFloat 25s ease-in-out infinite;
+        }
+
+        .bg-orb-2 {
+            width: 400px;
+            height: 400px;
+            background: var(--accent-secondary);
+            bottom: -100px;
+            left: -80px;
+            animation: orbFloat 25s ease-in-out infinite reverse;
+        }
+
+        .bg-orb-3 {
+            width: 300px;
+            height: 300px;
+            background: var(--success);
+            top: 50%;
+            left: 50%;
+            animation: orbFloat 30s ease-in-out infinite 5s;
+        }
+
+        @keyframes orbFloat {
+
+            0%,
+            100% {
+                transform: translate(0, 0) scale(1);
+            }
+
+            33% {
+                transform: translate(40px, -30px) scale(1.1);
+            }
+
+            66% {
+                transform: translate(-20px, 40px) scale(0.9);
+            }
+        }
+
+        /* ======================== LAYOUT ======================== */
+        .app-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: var(--header-h);
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            z-index: 100;
+            backdrop-filter: blur(12px);
+            transition: background var(--transition), border var(--transition);
+        }
+
+        .header-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: var(--sidebar-w);
+            flex-shrink: 0;
+        }
+
+        .header-logo .logo-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            color: #000;
+            font-weight: 700;
+        }
+
+        .header-logo span {
+            font-family: 'Space Grotesk';
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-left: auto;
+        }
+
+        .theme-toggle {
+            width: 48px;
+            height: 26px;
+            border-radius: 13px;
+            border: none;
+            cursor: pointer;
+            background: var(--border);
+            position: relative;
+            transition: background var(--transition);
+        }
+
+        .theme-toggle::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            top: 3px;
+            left: 3px;
+            background: var(--accent);
+            transition: transform var(--transition), background var(--transition);
+        }
+
+        [data-theme="light"] .theme-toggle::after {
+            transform: translateX(22px);
+            background: var(--warning);
+        }
+
+        .theme-toggle-icons {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .sidebar {
+            position: fixed;
+            top: var(--header-h);
+            left: 0;
+            bottom: 0;
+            width: var(--sidebar-w);
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            padding: 16px 12px;
+            z-index: 90;
+            overflow-y: auto;
+            transition: background var(--transition), border var(--transition), transform var(--transition);
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 500;
+            transition: all var(--transition);
+            border: 1px solid transparent;
+            user-select: none;
+        }
+
+        .nav-item:hover {
+            background: var(--accent-dim);
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            background: var(--accent-dim);
+            color: var(--accent);
+            border-color: rgba(34, 211, 238, 0.15);
+        }
+
+        .nav-item i {
+            width: 20px;
+            text-align: center;
+            font-size: 15px;
+        }
+
+        .nav-item .badge {
+            margin-left: auto;
+            background: var(--accent);
+            color: #000;
+            font-size: 10px;
+            padding: 1px 7px;
+            border-radius: 10px;
+            font-weight: 700;
+        }
+
+        .nav-divider {
+            height: 1px;
+            background: var(--border);
+            margin: 12px 4px;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 16px;
+        }
+
+        .sidebar-footer p {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        .main-content {
+            margin-left: var(--sidebar-w);
+            margin-top: var(--header-h);
+            padding: 28px;
+            min-height: calc(100vh - var(--header-h));
+            position: relative;
+            z-index: 1;
+            transition: margin var(--transition);
+        }
+
+        /* ======================== PANELS ======================== */
+        .panel {
+            display: none;
+            animation: panelIn 0.35s ease;
+        }
+
+        .panel.active {
+            display: block;
+        }
+
+        @keyframes panelIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .panel-title {
+            font-size: 26px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            letter-spacing: -0.5px;
+        }
+
+        .panel-subtitle {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+
+        /* ======================== CARDS ======================== */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            transition: all var(--transition);
+        }
+
+        .card:hover {
+            border-color: var(--border-light);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-title i {
+            color: var(--accent);
+            font-size: 14px;
+        }
+
+        /* ======================== STAT CARDS ======================== */
+        .stat-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            transition: all var(--transition);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--border-light);
+            box-shadow: var(--shadow);
+        }
+
+        .stat-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .stat-icon.blue {
+            background: var(--accent-dim);
+            color: var(--accent);
+        }
+
+        .stat-icon.purple {
+            background: var(--accent-secondary-dim);
+            color: var(--accent-secondary);
+        }
+
+        .stat-icon.green {
+            background: var(--success-dim);
+            color: var(--success);
+        }
+
+        .stat-icon.yellow {
+            background: var(--warning-dim);
+            color: var(--warning);
+        }
+
+        .stat-value {
+            font-family: 'Space Grotesk';
+            font-size: 22px;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* ======================== BUTTONS ======================== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 18px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all var(--transition);
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            border-color: var(--border-light);
+            background: var(--bg-card-hover);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #000;
+            border-color: var(--accent);
+            font-weight: 600;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .btn-danger {
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+
+        .btn-danger:hover {
+            background: var(--danger-dim);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        /* ======================== FORM ELEMENTS ======================== */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .form-select,
+        .form-input {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-size: 13px;
+            transition: all var(--transition);
+            outline: none;
+        }
+
+        .form-select:focus,
+        .form-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-dim);
+        }
+
+        .form-select[multiple] {
+            min-height: 120px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .form-hint {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all var(--transition);
+            user-select: none;
+        }
+
+        .checkbox-item:hover {
+            border-color: var(--border-light);
+        }
+
+        .checkbox-item.checked {
+            background: var(--accent-dim);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .checkbox-item input {
+            display: none;
+        }
+
+        .type-badge {
+            font-size: 9px;
+            padding: 1px 5px;
+            border-radius: 3px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .type-badge.num {
+            background: var(--accent-dim);
+            color: var(--accent);
+        }
+
+        .type-badge.cat {
+            background: var(--accent-secondary-dim);
+            color: var(--accent-secondary);
+        }
+
+        .type-badge.txt {
+            background: var(--warning-dim);
+            color: var(--warning);
+        }
+
+        /* ======================== TABLE ======================== */
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .data-table th {
+            background: var(--bg-input);
+            padding: 10px 14px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid var(--border);
+            white-space: nowrap;
+            cursor: pointer;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            user-select: none;
+            transition: background var(--transition);
+        }
+
+        .data-table th:hover {
+            background: var(--bg-card-hover);
+        }
+
+        .data-table th .sort-icon {
+            margin-left: 4px;
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+
+        .data-table th.sorted .sort-icon {
+            color: var(--accent);
+        }
+
+        .data-table td {
+            padding: 8px 14px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .data-table tr:hover td {
+            background: var(--bg-card-hover);
+        }
+
+        .data-table td[contenteditable="true"]:focus {
+            outline: 2px solid var(--accent);
+            outline-offset: -2px;
+            border-radius: 2px;
+        }
+
+        .table-pagination {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .page-btns {
+            display: flex;
+            gap: 4px;
+        }
+
+        .page-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all var(--transition);
+        }
+
+        .page-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .page-btn.active {
+            background: var(--accent);
+            color: #000;
+            border-color: var(--accent);
+        }
+
+        .page-btn:disabled {
+            opacity: 0.3;
+            cursor: default;
+        }
+
+        /* ======================== RESULTS TABLE ======================== */
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .results-table th {
+            background: var(--bg-input);
+            padding: 10px 14px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid var(--border);
+            white-space: nowrap;
+        }
+
+        .results-table td {
+            padding: 9px 14px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .results-table tr:nth-child(even) td {
+            background: var(--bg-input);
+        }
+
+        /* ======================== CORRELATION MATRIX ======================== */
+        .corr-cell {
+            width: 60px;
+            height: 40px;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 600;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.15s;
+        }
+
+        .corr-cell:hover {
+            transform: scale(1.1);
+            z-index: 2;
+        }
+
+        .corr-label {
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        /* ======================== INTERPRETATION BOX ======================== */
+        .interpretation-box {
+            margin-top: 16px;
+            padding: 16px;
+            border-radius: var(--radius);
+            border-left: 3px solid var(--accent);
+            background: var(--accent-dim);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .interpretation-box.warning {
+            border-left-color: var(--warning);
+            background: var(--warning-dim);
+        }
+
+        .interpretation-box.success {
+            border-left-color: var(--success);
+            background: var(--success-dim);
+        }
+
+        .interpretation-box strong {
+            color: var(--text-primary);
+        }
+
+        /* ======================== TABS ======================== */
+        .tabs {
+            display: flex;
+            gap: 2px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0;
+        }
+
+        .tab-btn {
+            padding: 10px 18px;
+            border: none;
+            background: none;
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -1px;
+            transition: all var(--transition);
+        }
+
+        .tab-btn:hover {
+            color: var(--text-secondary);
+        }
+
+        .tab-btn.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        /* ======================== IMPORT ZONE ======================== */
+        .drop-zone {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius);
+            padding: 48px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all var(--transition);
+            background: var(--bg-card);
+        }
+
+        .drop-zone:hover,
+        .drop-zone.dragover {
+            border-color: var(--accent);
+            background: var(--accent-dim);
+        }
+
+        .drop-zone i {
+            font-size: 40px;
+            color: var(--accent);
+            margin-bottom: 12px;
+        }
+
+        .drop-zone h3 {
+            font-size: 16px;
+            margin-bottom: 6px;
+        }
+
+        .drop-zone p {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .paste-area {
+            width: 100%;
+            min-height: 120px;
+            padding: 12px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-family: 'DM Sans', monospace;
+            font-size: 13px;
+            resize: vertical;
+            outline: none;
+            transition: border var(--transition);
+        }
+
+        .paste-area:focus {
+            border-color: var(--accent);
+        }
+
+        .sample-btns {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        /* ======================== CHART CONTAINER ======================== */
+        .chart-container {
+            position: relative;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+        }
+
+        .chart-canvas-wrap {
+            position: relative;
+            width: 100%;
+            max-height: 450px;
+        }
+
+        /* ======================== TOAST ======================== */
+        #toast-container {
+            position: fixed;
+            top: 76px;
+            right: 24px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toast {
+            padding: 12px 18px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 280px;
+            max-width: 400px;
+            transform: translateX(120%);
+            transition: transform 0.3s ease;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast-success {
+            background: #065f46;
+            color: #a7f3d0;
+            border: 1px solid #059669;
+        }
+
+        .toast-error {
+            background: #7f1d1d;
+            color: #fca5a5;
+            border: 1px solid #dc2626;
+        }
+
+        .toast-warning {
+            background: #78350f;
+            color: #fde68a;
+            border: 1px solid #d97706;
+        }
+
+        .toast-info {
+            background: #164e63;
+            color: #a5f3fc;
+            border: 1px solid #0891b2;
+        }
+
+        [data-theme="light"] .toast-success {
+            background: #d1fae5;
+            color: #065f46;
+            border-color: #6ee7b7;
+        }
+
+        [data-theme="light"] .toast-error {
+            background: #fee2e2;
+            color: #991b1b;
+            border-color: #fca5a5;
+        }
+
+        [data-theme="light"] .toast-warning {
+            background: #fef3c7;
+            color: #92400e;
+            border-color: #fcd34d;
+        }
+
+        [data-theme="light"] .toast-info {
+            background: #cffafe;
+            color: #155e75;
+            border-color: #67e8f9;
+        }
+
+        /* ======================== GUIDE ======================== */
+        .guide-section {
+            margin-bottom: 32px;
+        }
+
+        .guide-section h3 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .guide-section h3 i {
+            color: var(--accent);
+        }
+
+        .guide-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 18px;
+            margin-bottom: 12px;
+        }
+
+        .guide-card h4 {
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--accent);
+        }
+
+        .guide-card p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        .guide-card ul {
+            padding-left: 18px;
+            margin-top: 6px;
+        }
+
+        .guide-card li {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .guide-card code {
+            background: var(--bg-input);
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-size: 12px;
+            color: var(--accent);
+        }
+
+        /* ======================== EMPTY STATE ======================== */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.4;
+        }
+
+        .empty-state h3 {
+            font-size: 18px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+        }
+
+        /* ======================== MOBILE ======================== */
+        .menu-toggle {
+            display: none;
+            width: 36px;
+            height: 36px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: flex;
+            }
+
+            .sidebar {
+                transform: translateX(-100%);
+                z-index: 95;
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .stat-cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .header-logo span {
+                display: none;
+            }
+        }
+
+        /* ======================== MISC ======================== */
+        .fade-in {
+            animation: panelIn 0.35s ease;
+        }
+
+        .text-accent {
+            color: var(--accent);
+        }
+
+        .text-success {
+            color: var(--success);
+        }
+
+        .text-danger {
+            color: var(--danger);
+        }
+
+        .text-warning {
+            color: var(--warning);
+        }
+
+        .text-muted {
+            color: var(--text-muted);
+        }
+
+        .mt-2 {
+            margin-top: 8px;
+        }
+
+        .mt-3 {
+            margin-top: 12px;
+        }
+
+        .mt-4 {
+            margin-top: 16px;
+        }
+
+        .mt-6 {
+            margin-top: 24px;
+        }
+
+        .mb-2 {
+            margin-bottom: 8px;
+        }
+
+        .mb-3 {
+            margin-bottom: 12px;
+        }
+
+        .mb-4 {
+            margin-bottom: 16px;
+        }
+
+        .gap-2 {
+            gap: 8px;
+        }
+
+        .gap-3 {
+            gap: 12px;
+        }
+
+        .flex {
+            display: flex;
+        }
+
+        .items-center {
+            align-items: center;
+        }
+
+        .justify-between {
+            justify-content: space-between;
+        }
+
+        .flex-wrap {
+            flex-wrap: wrap;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        @media (max-width: 900px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .search-input-wrap {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .search-input-wrap i {
+            position: absolute;
+            left: 12px;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .search-input-wrap input {
+            padding-left: 34px;
+            width: 260px;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* Column selector for table */
+        .table-col-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            max-height: 56px;
+            overflow-y: auto;
+            padding: 4px 0;
+        }
+
+        .table-col-selector .checkbox-item {
+            padding: 3px 8px;
+            font-size: 11px;
+        }
+
+        .table-col-selector .checkbox-item.checked {
+            font-size: 11px;
+        }
+
+        /* Column filter dropdown */
+        .col-filter-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 2px 4px;
+            font-size: 10px;
+            margin-left: 4px;
+            border-radius: 3px;
+            vertical-align: middle;
+            line-height: 1;
+        }
+
+        .col-filter-btn:hover {
+            color: var(--accent);
+            background: var(--accent-dim);
+        }
+
+        .col-filter-btn.active {
+            color: var(--accent);
+        }
+
+        .col-filter-popup {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            z-index: 100;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            box-shadow: var(--shadow);
+            padding: 8px;
+            min-width: 220px;
+            max-width: 280px;
+            max-height: 320px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .col-filter-popup .filter-search {
+            width: 100%;
+            padding: 6px 8px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-size: 12px;
+            margin-bottom: 6px;
+            outline: none;
+        }
+
+        .col-filter-popup .filter-search:focus {
+            border-color: var(--accent);
+        }
+
+        .col-filter-popup .filter-list {
+            overflow-y: auto;
+            max-height: 200px;
+            flex: 1;
+        }
+
+        .col-filter-popup .filter-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 6px;
+            font-size: 12px;
+            cursor: pointer;
+            border-radius: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .col-filter-popup .filter-item:hover {
+            background: var(--bg-card-hover);
+        }
+
+        .col-filter-popup .filter-item input[type="checkbox"] {
+            margin: 0;
+            width: 13px;
+            height: 13px;
+        }
+
+        .col-filter-popup .filter-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px solid var(--border);
+        }
+
+        .table-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .table-actions .btn {
+            font-size: 11px;
+            padding: 4px 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Background Orbs -->
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-3"></div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" role="status" aria-live="polite"></div>
+
+    <!-- Header -->
+    <header class="app-header">
+        <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu"><i class="fas fa-bars"></i></button>
+        <div class="header-logo">
+            <div class="logo-icon">SF</div>
+            <span>StatForge</span>
+        </div>
+        <div class="header-actions">
+            <div class="theme-toggle-icons">
+                <i class="fas fa-moon"></i>
+                <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme"></button>
+                <i class="fas fa-sun"></i>
+            </div>
+        </div>
+    </header>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" role="navigation">
+        <nav class="sidebar-nav">
+            <div class="nav-item active" data-panel="import"><i class="fas fa-file-import"></i> Import Data</div>
+            <div class="nav-item" data-panel="table"><i class="fas fa-table"></i> Data Table <span class="badge"
+                    id="dataBadge" style="display:none">0</span></div>
+            <div class="nav-divider"></div>
+            <div class="nav-item" data-panel="descriptive"><i class="fas fa-calculator"></i> Descriptive Stats</div>
+            <div class="nav-item" data-panel="correlation"><i class="fas fa-link"></i> Correlation</div>
+            <div class="nav-item" data-panel="hypothesis"><i class="fas fa-flask"></i> Hypothesis Tests</div>
+            <div class="nav-item" data-panel="regression"><i class="fas fa-chart-line"></i> Regression</div>
+            <div class="nav-divider"></div>
+            <div class="nav-item" data-panel="charts"><i class="fas fa-chart-bar"></i> Charts</div>
+            <div class="nav-item" data-panel="guide"><i class="fas fa-book"></i> Guide</div>
+        </nav>
+        <div class="sidebar-footer">
+            <p>StatForge v1.0<br>Client-side analysis</p>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <!-- ========== IMPORT PANEL ========== -->
+        <section class="panel active" id="panel-import">
+            <h1 class="panel-title">Import Your Data</h1>
+            <p class="panel-subtitle">Upload a CSV file, paste data, or load sample experimental data to begin analysis.
+            </p>
+            <div class="grid-2">
+                <div>
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <div class="card-title"><i class="fas fa-upload"></i> File Upload</div>
+                        </div>
+                        <div class="drop-zone" id="dropZone">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <h3>Drag & Drop CSV / JSON here</h3>
+                            <p>or click to browse files</p>
+                            <input type="file" id="fileInput" accept=".csv,.json,.tsv,.txt" style="display:none">
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title"><i class="fas fa-paste"></i> Paste Data</div>
+                        </div>
+                        <textarea class="paste-area" id="pasteArea"
+                            placeholder="Paste tab-separated or comma-separated data here, including a header row...&#10;&#10;Example:&#10;Name,Age,Score&#10;Alice,25,88&#10;Bob,30,72"></textarea>
+                        <div class="mt-3">
+                            <button class="btn btn-primary" id="parsePasteBtn"><i class="fas fa-check"></i> Parse Pasted
+                                Data</button>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <div class="card-title"><i class="fas fa-database"></i> Sample Datasets</div>
+                        </div>
+                        <p class="text-muted mb-3" style="font-size:13px">Load pre-built experimental datasets to
+                            explore the tool's capabilities.</p>
+                        <div class="sample-btns">
+                            <button class="btn" id="sampleExpBtn"><i class="fas fa-flask"></i> Clinical Trial</button>
+                            <button class="btn" id="sampleSurveyBtn"><i class="fas fa-poll"></i> Survey Data</button>
+                            <button class="btn" id="sampleIrisBtn"><i class="fas fa-seedling"></i> Iris Dataset</button>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title"><i class="fas fa-info-circle"></i> Supported Formats</div>
+                        </div>
+                        <div style="font-size:13px; color:var(--text-secondary); line-height:1.8;">
+                            <p><strong class="text-accent">CSV</strong> — Comma-separated values with header row. Best
+                                for maximum compatibility.</p>
+                            <p class="mt-2"><strong class="text-accent">TSV</strong> — Tab-separated values. Easily
+                                copied from Excel or Google Sheets.</p>
+                            <p class="mt-2"><strong class="text-accent">JSON</strong> — Array of objects with consistent
+                                keys.</p>
+                            <p class="mt-2"><strong style="color:var(--warning)">Tip:</strong> For best results, ensure
+                                your first row contains column names and all data rows have the same number of columns.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== DATA TABLE PANEL ========== -->
+        <section class="panel" id="panel-table">
+            <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
+                <div>
+                    <h1 class="panel-title">Data Table</h1>
+                    <p class="panel-subtitle" style="margin-bottom:0">View, sort, search, and edit your imported data.
+                    </p>
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-sm" id="exportCsvBtn"><i class="fas fa-download"></i> Export CSV</button>
+                    <button class="btn btn-sm btn-danger" id="clearDataBtn"><i class="fas fa-trash"></i> Clear
+                        Data</button>
+                </div>
+            </div>
+            <div class="stat-cards" id="summaryCards"></div>
+            <div class="flex items-center gap-3 mb-3 flex-wrap" style="align-items:flex-start">
+                <div class="search-input-wrap">
+                    <i class="fas fa-search"></i>
+                    <input class="form-input" id="tableSearch" placeholder="Search all columns..." style="width:240px">
+                </div>
+                <select class="form-select" id="rowsPerPageSelect" style="width:140px">
+                    <option value="25">25 rows/page</option>
+                    <option value="50" selected>50 rows/page</option>
+                    <option value="100">100 rows/page</option>
+                    <option value="500">500 rows/page</option>
+                </select>
+                <div style="flex:1;min-width:220px">
+                    <label class="form-label" style="margin-bottom:4px;font-size:11px;color:var(--text-muted)">Show
+                        Columns</label>
+                    <div class="table-col-selector" id="tableColCheckboxes"></div>
+                </div>
+            </div>
+            <div id="tableContainer">
+                <div class="empty-state"><i class="fas fa-table"></i>
+                    <h3>No data loaded</h3>
+                    <p>Import data first to view the table.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== DESCRIPTIVE STATS PANEL ========== -->
+        <section class="panel" id="panel-descriptive">
+            <h1 class="panel-title">Descriptive Statistics</h1>
+            <p class="panel-subtitle">Summary statistics, frequency tables, and cross-tabulations.</p>
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="desc-summary">Summary Stats</button>
+                <button class="tab-btn" data-tab="desc-freq">Frequency Table</button>
+                <button class="tab-btn" data-tab="desc-crosstab">Cross-Tabulation</button>
+            </div>
+
+            <!-- Summary Stats (existing content, wrapped) -->
+            <div id="tab-desc-summary">
+                <div class="card mb-4">
+                    <div class="form-group">
+                        <label class="form-label">Select Numeric Columns</label>
+                        <div class="checkbox-group" id="descColCheckboxes"></div>
+                    </div>
+                    <button class="btn btn-primary" id="calcDescBtn"><i class="fas fa-calculator"></i> Calculate
+                        Statistics</button>
+                </div>
+                <div id="descResults"></div>
+            </div>
+
+            <!-- Frequency Table -->
+            <div id="tab-desc-freq" style="display:none">
+                <div class="card mb-4">
+                    <div class="form-group">
+                        <label class="form-label">Select Column</label>
+                        <select class="form-select" id="freqCol"></select>
+                    </div>
+                    <button class="btn btn-primary" id="calcFreqBtn"><i class="fas fa-table"></i> Generate Frequency
+                        Table</button>
+                </div>
+                <div id="freqResults"></div>
+            </div>
+
+            <!-- Cross-Tabulation -->
+            <div id="tab-desc-crosstab" style="display:none">
+                <div class="card mb-4">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Row Variable</label>
+                            <select class="form-select" id="crossRowVar"></select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Column Variable</label>
+                            <select class="form-select" id="crossColVar"></select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Display Mode</label>
+                        <select class="form-select" id="crossMode" style="width:200px">
+                            <option value="count">Counts</option>
+                            <option value="rowpct">Row Percentages</option>
+                            <option value="colpct">Column Percentages</option>
+                            <option value="totalpct">Total Percentages</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" id="calcCrossBtn"><i class="fas fa-table"></i> Generate
+                        Cross-Tab</button>
+                </div>
+                <div id="crossResults"></div>
+            </div>
+        </section>
+
+        <!-- ========== CORRELATION PANEL ========== -->
+        <section class="panel" id="panel-correlation">
+            <h1 class="panel-title">Correlation Analysis</h1>
+            <p class="panel-subtitle">Measure the strength and direction of association between numeric variables.</p>
+            <div class="card mb-4">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Method</label>
+                        <select class="form-select" id="corrMethod">
+                            <option value="pearson">Pearson (linear relationship)</option>
+                            <option value="spearman">Spearman (rank-based, monotonic)</option>
+                        </select>
+                        <p class="form-hint">Pearson: for linear relationships. Spearman: for non-linear but monotonic,
+                            or ordinal data.</p>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Select Columns (2 or more)</label>
+                        <div class="checkbox-group" id="corrColCheckboxes"></div>
+                    </div>
+                </div>
+                <button class="btn btn-primary" id="calcCorrBtn"><i class="fas fa-link"></i> Compute Correlation
+                    Matrix</button>
+            </div>
+            <div id="corrResults"></div>
+        </section>
+
+        <!-- ========== HYPOTHESIS TESTS PANEL ========== -->
+        <section class="panel" id="panel-hypothesis">
+            <h1 class="panel-title">Hypothesis Testing</h1>
+            <p class="panel-subtitle">Test claims about your data using parametric and non-parametric methods.</p>
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="ttest">Independent T-Test</button>
+                <button class="tab-btn" data-tab="anova">One-Way ANOVA</button>
+                <button class="tab-btn" data-tab="chi2">Chi-Square Test</button>
+            </div>
+            <!-- T-Test -->
+            <div class="card mb-4" id="tab-ttest">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Dependent Variable (numeric)</label>
+                        <select class="form-select" id="ttDepVar"></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Grouping Variable (categorical, 2 groups)</label>
+                        <select class="form-select" id="ttGroupVar"></select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Significance Level (alpha)</label>
+                    <select class="form-select" id="ttAlpha" style="width:140px">
+                        <option value="0.01">0.01</option>
+                        <option value="0.05" selected>0.05</option>
+                        <option value="0.10">0.10</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" id="calcTtBtn"><i class="fas fa-flask"></i> Run T-Test</button>
+            </div>
+            <!-- ANOVA -->
+            <div class="card mb-4" id="tab-anova" style="display:none">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Dependent Variable (numeric)</label>
+                        <select class="form-select" id="anovaDepVar"></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Grouping Variable (categorical, 3+ groups)</label>
+                        <select class="form-select" id="anovaGroupVar"></select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Significance Level (alpha)</label>
+                    <select class="form-select" id="anovaAlpha" style="width:140px">
+                        <option value="0.01">0.01</option>
+                        <option value="0.05" selected>0.05</option>
+                        <option value="0.10">0.10</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" id="calcAnovaBtn"><i class="fas fa-flask"></i> Run ANOVA</button>
+            </div>
+            <!-- Chi-Square -->
+            <div class="card mb-4" id="tab-chi2" style="display:none">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Variable 1 (categorical)</label>
+                        <select class="form-select" id="chi2Var1"></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Variable 2 (categorical)</label>
+                        <select class="form-select" id="chi2Var2"></select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Significance Level (alpha)</label>
+                    <select class="form-select" id="chi2Alpha" style="width:140px">
+                        <option value="0.01">0.01</option>
+                        <option value="0.05" selected>0.05</option>
+                        <option value="0.10">0.10</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" id="calcChi2Btn"><i class="fas fa-flask"></i> Run Chi-Square
+                    Test</button>
+            </div>
+            <div id="hypResults"></div>
+        </section>
+
+        <!-- ========== REGRESSION PANEL ========== -->
+        <section class="panel" id="panel-regression">
+            <h1 class="panel-title">Regression Analysis</h1>
+            <p class="panel-subtitle">Model the relationship between dependent and independent variables.</p>
+            <div class="card mb-4">
+                <div class="form-group">
+                    <label class="form-label">Dependent Variable (Y)</label>
+                    <select class="form-select" id="regYVar"></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Independent Variables (X) — select one or more</label>
+                    <div class="checkbox-group" id="regXCheckboxes"></div>
+                </div>
+                <button class="btn btn-primary" id="calcRegBtn"><i class="fas fa-chart-line"></i> Run
+                    Regression</button>
+            </div>
+            <div id="regResults"></div>
+        </section>
+
+        <!-- ========== CHARTS PANEL ========== -->
+        <section class="panel" id="panel-charts">
+            <h1 class="panel-title">Data Visualization</h1>
+            <p class="panel-subtitle">Create interactive charts to explore patterns, distributions, and relationships.
+            </p>
+            <div class="card mb-4">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Chart Type</label>
+                        <select class="form-select" id="chartType">
+                            <option value="scatter">Scatter Plot</option>
+                            <option value="line">Line Chart</option>
+                            <option value="bar">Bar Chart</option>
+                            <option value="histogram">Histogram</option>
+                            <option value="pie">Pie Chart</option>
+                            <option value="box">Box Plot (HTML)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="chartXGroup">
+                        <label class="form-label">X-Axis / Category</label>
+                        <select class="form-select" id="chartXVar"></select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group" id="chartYGroup">
+                        <label class="form-label">Y-Axis / Value</label>
+                        <select class="form-select" id="chartYVar"></select>
+                    </div>
+                    <div class="form-group" id="chartGroupGroup" style="display:none">
+                        <label class="form-label">Group By (optional)</label>
+                        <select class="form-select" id="chartGroupVar">
+                            <option value="">None</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex gap-2 flex-wrap">
+                    <button class="btn btn-primary" id="drawChartBtn"><i class="fas fa-chart-bar"></i> Draw
+                        Chart</button>
+                    <button class="btn" id="downloadChartBtn" style="display:none"><i class="fas fa-image"></i> Download
+                        PNG</button>
+                </div>
+            </div>
+            <div id="chartResults"></div>
+        </section>
+
+        <!-- ========== GUIDE PANEL ========== -->
+        <section class="panel" id="panel-guide">
+            <h1 class="panel-title">Analysis Guide</h1>
+            <p class="panel-subtitle">When and how to use each statistical method, with practical guidance.</p>
+
+            <div class="guide-section">
+                <h3><i class="fas fa-file-csv"></i> Data Format Recommendations</h3>
+                <div class="guide-card">
+                    <p>For maximum flexibility and processing power, store your data in <code>CSV</code> format with
+                        these conventions:</p>
+                    <ul>
+                        <li><strong>First row = column headers:</strong> Use short, descriptive names without spaces
+                            (e.g., <code>blood_pressure</code>, not <code>Blood Pressure (mmHg)</code>).</li>
+                        <li><strong>One observation per row:</strong> Each row represents a single experimental unit
+                            (participant, sample, trial).</li>
+                        <li><strong>Numeric columns:</strong> Use only digits and decimal points. No units, commas, or
+                            symbols (e.g., <code>72.5</code>, not <code>72.5 kg</code>).</li>
+                        <li><strong>Categorical columns:</strong> Use consistent text labels (e.g.,
+                            <code>Control</code>, <code>Treatment_A</code>, <code>Treatment_B</code>).
+                        </li>
+                        <li><strong>Missing values:</strong> Leave cells empty. Do not use <code>N/A</code>,
+                            <code>-</code>, or <code>?</code> unless you plan to clean the data first.
+                        </li>
+                        <li><strong>Encoding:</strong> Save as UTF-8 to support special characters.</li>
+                    </ul>
+                    <p class="mt-2"><strong>Why CSV?</strong> It's universal, lightweight (handles 100K+ rows easily
+                        in-browser), and works with every stats tool. JSON is a good alternative for nested/hierarchical
+                        data.</p>
+                </div>
+            </div>
+
+            <div class="guide-section">
+                <h3><i class="fas fa-calculator"></i> Descriptive Statistics</h3>
+                <div class="guide-card">
+                    <h4>When to Use</h4>
+                    <p>Always start here. Before running any inferential test, understand your data's shape, center, and
+                        spread.</p>
+                    <h4 class="mt-2">Key Metrics</h4>
+                    <ul>
+                        <li><strong>Mean / Median / Mode:</strong> Central tendency. Use median when data is skewed or
+                            has outliers.</li>
+                        <li><strong>Std Deviation / Variance:</strong> Spread. Higher = more variability.</li>
+                        <li><strong>Skewness:</strong> Asymmetry. &lt;0 = left-skewed, &gt;0 = right-skewed. |value|
+                            &gt; 1 suggests notable skew.</li>
+                        <li><strong>Kurtosis:</strong> Tail heaviness. &gt;3 (excess &gt;0) = heavier tails than normal
+                            (leptokurtic). &lt;3 = lighter tails (platykurtic).</li>
+                        <li><strong>Jarque-Bera test:</strong> Tests normality. p &lt; 0.05 suggests non-normal
+                            distribution.</li>
+                    </ul>
+                    <h4 class="mt-2">Tip</h4>
+                    <p>If Jarque-Bera p &lt; 0.05 and skewness is notable, consider non-parametric tests (Mann-Whitney
+                        instead of t-test, Kruskal-Wallis instead of ANOVA) or data transformation.</p>
+                </div>
+            </div>
+
+            <div class="guide-section">
+                <h3><i class="fas fa-link"></i> Correlation</h3>
+                <div class="guide-card">
+                    <h4>Pearson Correlation (r)</h4>
+                    <p>Measures <strong>linear</strong> relationship between two continuous variables. Range: -1 to +1.
+                    </p>
+                    <ul>
+                        <li>|r| &lt; 0.1: Negligible</li>
+                        <li>|r| 0.1–0.3: Weak</li>
+                        <li>|r| 0.3–0.5: Moderate</li>
+                        <li>|r| 0.5–0.7: Strong</li>
+                        <li>|r| &gt; 0.7: Very strong</li>
+                    </ul>
+                    <p class="mt-2"><strong>Requirements:</strong> Both variables continuous, approximately normally
+                        distributed, linear relationship, no extreme outliers.</p>
+                    <h4 class="mt-3">Spearman Rank Correlation (rho)</h4>
+                    <p>Measures <strong>monotonic</strong> relationship using ranks instead of raw values. Use when:
+                        data is ordinal, relationship is non-linear but consistently increasing/decreasing, or data has
+                        outliers.</p>
+                </div>
+            </div>
+
+            <div class="guide-section">
+                <h3><i class="fas fa-flask"></i> Hypothesis Tests</h3>
+                <div class="guide-card">
+                    <h4>Independent Samples T-Test</h4>
+                    <p>Compares means of <strong>exactly two</strong> independent groups.</p>
+                    <ul>
+                        <li><strong>Use when:</strong> Your grouping variable has exactly 2 levels (e.g., Treatment vs
+                            Control, Male vs Female).</li>
+                        <li><strong>Requires:</strong> Continuous dependent variable, independent groups, approximately
+                            normal distribution within each group (less critical with large n &gt; 30).</li>
+                        <li><strong>Interpretation:</strong> If p &lt; alpha, the difference between group means is
+                            statistically significant.</li>
+                    </ul>
+                    <h4 class="mt-3">One-Way ANOVA</h4>
+                    <p>Compares means of <strong>three or more</strong> independent groups.</p>
+                    <ul>
+                        <li><strong>Use when:</strong> Your grouping variable has 3+ levels (e.g., Drug A vs Drug B vs
+                            Placebo).</li>
+                        <li><strong>Note:</strong> A significant ANOVA only tells you at least one group differs. Follow
+                            up with post-hoc tests to identify which pairs differ.</li>
+                    </ul>
+                    <h4 class="mt-3">Chi-Square Test of Independence</h4>
+                    <p>Tests whether two <strong>categorical</strong> variables are associated.</p>
+                    <ul>
+                        <li><strong>Use when:</strong> Both variables are categorical (e.g., Gender vs Smoking Status).
+                        </li>
+                        <li><strong>Requires:</strong> Expected frequency in each cell should be &ge; 5 (at least 80% of
+                            cells).</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="guide-section">
+                <h3><i class="fas fa-chart-line"></i> Regression</h3>
+                <div class="guide-card">
+                    <h4>Simple / Multiple Linear Regression</h4>
+                    <p>Models how one or more independent variables (X) predict a dependent variable (Y).</p>
+                    <ul>
+                        <li><strong>R-squared:</strong> Proportion of variance in Y explained by X. 0.0–1.0. Higher =
+                            better fit.</li>
+                        <li><strong>Adjusted R-squared:</strong> Penalizes for adding non-useful predictors. More honest
+                            than R-squared for multiple regression.</li>
+                        <li><strong>p-values on coefficients:</strong> If p &lt; 0.05, that predictor is statistically
+                            significant.</li>
+                        <li><strong>Requirements:</strong> Linear relationship, no multicollinearity (among X's),
+                            homoscedasticity (constant variance of residuals), normally distributed residuals.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="guide-section">
+                <h3><i class="fas fa-chart-bar"></i> Choosing a Chart</h3>
+                <div class="guide-card">
+                    <ul>
+                        <li><strong>Scatter Plot:</strong> Relationship between two continuous variables. Always pair
+                            with correlation analysis.</li>
+                        <li><strong>Histogram:</strong> Distribution of a single continuous variable. Check normality
+                            visually.</li>
+                        <li><strong>Box Plot:</strong> Compare distributions across groups. Shows median, quartiles, and
+                            outliers.</li>
+                        <li><strong>Bar Chart:</strong> Compare means or counts across categories.</li>
+                        <li><strong>Line Chart:</strong> Trends over time or ordered categories.</li>
+                        <li><strong>Pie Chart:</strong> Proportions of categorical data. Use only with few categories
+                            (&le; 6).</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        /* ========================================================================
+           STATFORGE — Complete Statistical Analysis Application
+           ======================================================================== */
+
+        // ======================== APPLICATION STATE ========================
+        const App = {
+            rawData: [],
+            headers: [],
+            columnTypes: {},
+            currentPage: 1,
+            rowsPerPage: 50,
+            sortCol: null,
+            sortDir: 'asc',
+            searchQuery: '',
+            charts: {},
+            get filteredData() {
+                let d = this.rawData;
+                if (this.searchQuery) {
+                    const q = this.searchQuery.toLowerCase();
+                    d = d.filter(row => this.headers.some(h => String(row[h] ?? '').toLowerCase().includes(q)));
+                }
+                const filterKeys = Object.keys(this.columnFilters);
+                if (filterKeys.length > 0) {
+                    d = d.filter(row => filterKeys.every(col => {
+                        const allowed = this.columnFilters[col];
+                        if (!allowed || allowed.length === 0) return true;
+                        return allowed.includes(String(row[col] ?? ''));
+                    }));
+                }
+                return d;
+            },
+            get sortedData() {
+                let d = this.filteredData;
+                if (!this.sortCol) return d;
+                const col = this.sortCol;
+                const isNum = this.columnTypes[col] === 'numeric';
+                return [...d].sort((a, b) => {
+                    let va = a[col], vb = b[col];
+                    if (isNum) { va = parseFloat(va) || 0; vb = parseFloat(vb) || 0; }
+                    else { va = String(va ?? '').toLowerCase(); vb = String(vb ?? '').toLowerCase(); }
+                    if (va < vb) return this.sortDir === 'asc' ? -1 : 1;
+                    if (va > vb) return this.sortDir === 'asc' ? 1 : -1;
+                    return 0;
+                });
+            },
+            get paginatedData() {
+                const s = (this.currentPage - 1) * this.rowsPerPage;
+                return this.sortedData.slice(s, s + this.rowsPerPage);
+            },
+            get totalPages() { return Math.max(1, Math.ceil(this.filteredData.length / this.rowsPerPage)); },
+            numericCols() { return this.headers.filter(h => this.columnTypes[h] === 'numeric'); },
+            categoricalCols() { return this.headers.filter(h => this.columnTypes[h] === 'categorical'); },
+            columnFilters: {},
+        };
+
+        // ======================== UTILITY FUNCTIONS ========================
+        function toast(msg, type = 'info') {
+            const c = document.getElementById('toast-container');
+            const t = document.createElement('div');
+            t.className = `toast toast-${type}`;
+            const icons = { success: 'check-circle', error: 'exclamation-circle', warning: 'exclamation-triangle', info: 'info-circle' };
+            t.innerHTML = `<i class="fas fa-${icons[type] || icons.info}"></i> <span>${msg}</span>`;
+            c.appendChild(t);
+            requestAnimationFrame(() => t.classList.add('show'));
+            setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 3500);
+        }
+
+        function fmt(v, d = 4) {
+            if (v === null || v === undefined || isNaN(v)) return '—';
+            return Number(v).toFixed(d);
+        }
+
+        function fmtP(p) {
+            if (p < 0.0001) return 'p < 0.0001';
+            return `p = ${p.toFixed(4)}`;
+        }
+
+        function getNumeric(colName) {
+            return App.rawData.map(r => parseFloat(r[colName])).filter(v => !isNaN(v) && isFinite(v));
+        }
+
+        function getGrouped(valCol, groupCol) {
+            const g = {};
+            App.rawData.forEach(r => {
+                const key = String(r[groupCol] ?? '');
+                const v = parseFloat(r[valCol]);
+                if (!isNaN(v) && isFinite(v)) { (g[key] = g[key] || []).push(v); }
+            });
+            return g;
+        }
+
+        function getCompleteCases(cols) {
+            return App.rawData.filter(r => cols.every(c => { const v = parseFloat(r[c]); return !isNaN(v) && isFinite(v); }));
+        }
+
+        function detectTypes(data, headers) {
+            const types = {};
+            headers.forEach(h => {
+                const vals = data.map(r => r[h]).filter(v => v !== null && v !== undefined && v !== '');
+                if (vals.length === 0) { types[h] = 'text'; return; }
+                const numCount = vals.filter(v => !isNaN(parseFloat(v)) && isFinite(v)).length;
+                if (numCount / vals.length > 0.8) { types[h] = 'numeric'; return; }
+                const uniq = new Set(vals.map(v => String(v).trim().toLowerCase()));
+                types[h] = (uniq.size <= Math.min(25, vals.length * 0.3) && uniq.size < vals.length * 0.8) ? 'categorical' : 'text';
+            });
+            return types;
+        }
+
+        // ======================== RANK FUNCTION (for Spearman) ========================
+        function rankArray(arr) {
+            const idx = arr.map((v, i) => ({ v, i }));
+            idx.sort((a, b) => a.v - b.v);
+            const ranks = new Array(arr.length);
+            let i = 0;
+            while (i < arr.length) {
+                let j = i;
+                while (j < arr.length && idx[j].v === idx[i].v) j++;
+                const avg = (i + j - 1) / 2 + 1;
+                for (let k = i; k < j; k++) ranks[idx[k].i] = avg;
+                i = j;
+            }
+            return ranks;
+        }
+
+        // ======================== STATISTICAL FUNCTIONS ========================
+        function pearsonCorr(x, y) {
+            const n = Math.min(x.length, y.length);
+            if (n < 3) return { r: NaN, p: NaN };
+            const xSlice = x.slice(0, n), ySlice = y.slice(0, n);
+            const mx = xSlice.reduce((a, b) => a + b, 0) / n;
+            const my = ySlice.reduce((a, b) => a + b, 0) / n;
+            let num = 0, dx2 = 0, dy2 = 0;
+            for (let i = 0; i < n; i++) {
+                const dx = xSlice[i] - mx, dy = ySlice[i] - my;
+                num += dx * dy; dx2 += dx * dx; dy2 += dy * dy;
+            }
+            const denom = Math.sqrt(dx2 * dy2);
+            if (denom < 1e-15) return { r: 0, p: 1 };
+            const r = num / denom;
+            const t = r * Math.sqrt((n - 2) / Math.max(1e-15, 1 - r * r));
+            const p = 2 * (1 - jStat.studentt.cdf(Math.abs(t), n - 2));
+            return { r, t, df: n - 2, p };
+        }
+
+        function spearmanCorr(x, y) {
+            const n = Math.min(x.length, y.length);
+            if (n < 3) return { rho: NaN, p: NaN };
+            const rx = rankArray(x.slice(0, n));
+            const ry = rankArray(y.slice(0, n));
+            return { ...pearsonCorr(rx, ry), rho: pearsonCorr(rx, ry).r };
+        }
+
+        function welchTTest(g1, g2) {
+            const n1 = g1.length, n2 = g2.length;
+            if (n1 < 2 || n2 < 2) return null;
+            const m1 = g1.reduce((a, b) => a + b, 0) / n1;
+            const m2 = g2.reduce((a, b) => a + b, 0) / n2;
+            const v1 = g1.reduce((a, b) => a + (b - m1) ** 2, 0) / (n1 - 1);
+            const v2 = g2.reduce((a, b) => a + (b - m2) ** 2, 0) / (n2 - 1);
+            const se = Math.sqrt(v1 / n1 + v2 / n2);
+            if (se < 1e-15) return { t: 0, df: n1 + n2 - 2, p: 1, m1, m2, diff: m1 - m2, v1, v2, n1, n2 };
+            const t = (m1 - m2) / se;
+            const df_num = (v1 / n1 + v2 / n2) ** 2;
+            const df_den = (v1 / n1) ** 2 / (n1 - 1) + (v2 / n2) ** 2 / (n2 - 1);
+            const df = df_den < 1e-15 ? n1 + n2 - 2 : df_num / df_den;
+            const p = 2 * (1 - jStat.studentt.cdf(Math.abs(t), df));
+            return { t, df, p, m1, m2, diff: m1 - m2, v1, v2, n1, n2 };
+        }
+
+        function oneWayAnova(groups) {
+            const keys = Object.keys(groups);
+            const allVals = keys.flatMap(k => groups[k]);
+            const N = allVals.length;
+            if (N === 0 || keys.length < 2) return null;
+            const grandMean = allVals.reduce((a, b) => a + b, 0) / N;
+            let ssb = 0, ssw = 0;
+            const groupMeans = {};
+            keys.forEach(k => {
+                const g = groups[k], n = g.length;
+                const m = g.reduce((a, b) => a + b, 0) / n;
+                groupMeans[k] = { mean: m, n, std: Math.sqrt(g.reduce((a, b) => a + (b - m) ** 2, 0) / (n - 1 || 1)) };
+                ssb += n * (m - grandMean) ** 2;
+                g.forEach(v => ssw += (v - m) ** 2);
+            });
+            const dfb = keys.length - 1, dfw = N - keys.length;
+            const msb = ssb / dfb, msw = ssw / dfw;
+            const F = msw < 1e-15 ? 0 : msb / msw;
+            const p = 1 - jStat.centralF.cdf(F, dfb, dfw);
+            return { F, dfb, dfw, ssb, ssw, msb, msw, p, grandMean, groupMeans, N };
+        }
+
+        function chiSquareTest(col1, col2) {
+            const cont = {}, margR = {}, margC = {};
+            let total = 0;
+            App.rawData.forEach(r => {
+                const v1 = String(r[col1] ?? ''), v2 = String(r[col2] ?? '');
+                if (!v1 || !v2) return;
+                (cont[v1] = cont[v1] || {})[v2] = (cont[v1][v2] || 0) + 1;
+                margR[v1] = (margR[v1] || 0) + 1;
+                margC[v2] = (margC[v2] || 0) + 1;
+                total++;
+            });
+            if (total === 0) return null;
+            const rows = Object.keys(cont), cols = Object.keys(margC);
+            const df = (rows.length - 1) * (cols.length - 1);
+            let chi2 = 0;
+            const expected = {};
+            rows.forEach(r => {
+                expected[r] = {};
+                cols.forEach(c => {
+                    const exp = (margR[r] * margC[c]) / total;
+                    expected[r][c] = exp;
+                    const obs = cont[r][c] || 0;
+                    chi2 += (obs - exp) ** 2 / Math.max(exp, 1e-15);
+                });
+            });
+            const p = 1 - jStat.chisquare.cdf(chi2, Math.max(df, 1));
+            return { chi2, df: Math.max(df, 1), p, cont, expected, rows, cols, margR, margC, total };
+        }
+
+        function jarqueBera(vals) {
+            const n = vals.length;
+            if (n < 3) return { jb: NaN, p: NaN, skewness: NaN, kurtosis: NaN };
+            const s = jStat.skewness(vals);
+            const k = jStat.kurtosis(vals);
+            const jb = (n / 6) * (s * s + Math.pow(k - 3, 2) / 4);
+            const p = 1 - jStat.chisquare.cdf(jb, 2);
+            return { jb, p, skewness: s, kurtosis: k };
+        }
+
+        // ======================== MATRIX INVERSE (Gauss-Jordan) ========================
+        function matInverse(m) {
+            const n = m.length;
+            const aug = m.map((row, i) => { const ir = new Array(n).fill(0); ir[i] = 1; return [...row, ...ir]; });
+            for (let i = 0; i < n; i++) {
+                let maxR = i;
+                for (let k = i + 1; k < n; k++) if (Math.abs(aug[k][i]) > Math.abs(aug[maxR][i])) maxR = k;
+                [aug[i], aug[maxR]] = [aug[maxR], aug[i]];
+                if (Math.abs(aug[i][i]) < 1e-12) return null;
+                const piv = aug[i][i];
+                for (let j = 0; j < 2 * n; j++) aug[i][j] /= piv;
+                for (let k = 0; k < n; k++) {
+                    if (k === i) continue;
+                    const f = aug[k][i];
+                    for (let j = 0; j < 2 * n; j++) aug[k][j] -= f * aug[i][j];
+                }
+            }
+            return aug.map(r => r.slice(n));
+        }
+
+        function multipleRegression(yArr, xArrays) {
+            const n = yArr.length, k = xArrays.length;
+            if (n < k + 2) return null;
+            const X = yArr.map((_, i) => [1, ...xArrays.map(x => x[i])]);
+            const Y = yArr;
+            const XtX = Array.from({ length: k + 1 }, () => new Array(k + 1).fill(0));
+            const XtY = new Array(k + 1).fill(0);
+            for (let i = 0; i <= k; i++) {
+                for (let j = 0; j <= k; j++) {
+                    let s = 0; for (let r = 0; r < n; r++) s += X[r][i] * X[r][j]; XtX[i][j] = s;
+                }
+                let s = 0; for (let r = 0; r < n; r++) s += X[r][i] * Y[r]; XtY[i] = s;
+            }
+            const inv = matInverse(XtX);
+            if (!inv) return null;
+            const beta = Array.from({ length: k + 1 }, (_, i) => { let s = 0; for (let j = 0; j <= k; j++) s += inv[i][j] * XtY[j]; return s; });
+            const yMean = Y.reduce((a, b) => a + b, 0) / n;
+            let ssTot = 0, ssRes = 0;
+            const pred = Y.map((y, r) => { let yh = 0; for (let i = 0; i <= k; i++) yh += beta[i] * X[r][i]; ssRes += (y - yh) ** 2; ssTot += (y - yMean) ** 2; return yh; });
+            const r2 = ssTot < 1e-15 ? 1 : 1 - ssRes / ssTot;
+            const adjR2 = 1 - (1 - r2) * (n - 1) / Math.max(1, n - k - 1);
+            const mse = ssRes / Math.max(1, n - k - 1);
+            const se = beta.map((_, i) => Math.sqrt(Math.max(0, mse * inv[i][i])));
+            const tStats = beta.map((b, i) => se[i] < 1e-15 ? 0 : b / se[i]);
+            const pVals = tStats.map(t => 2 * (1 - jStat.studentt.cdf(Math.abs(t), Math.max(1, n - k - 1))));
+            const residuals = Y.map((y, i) => y - pred[i]);
+            return { beta, r2, adjR2, se, tStats, pVals, pred, residuals, n, k, ssTot, ssRes, mse };
+        }
+
+        // ======================== DATA LOADING ========================
+        function loadData(data) {
+            if (!Array.isArray(data) || data.length === 0) { toast('No valid data found.', 'error'); return; }
+            App.rawData = data;
+            App.headers = Object.keys(data[0]);
+            App.columnTypes = detectTypes(data, App.headers);
+            App.currentPage = 1;
+            App.sortCol = null;
+            App.searchQuery = '';
+            document.getElementById('tableSearch').value = '';
+            document.getElementById('dataBadge').style.display = 'inline';
+            document.getElementById('dataBadge').textContent = data.length;
+            updateAllSelectors();
+            renderTable();
+            renderSummaryCards();
+            toast(`Loaded ${data.length} rows, ${App.headers.length} columns.`, 'success');
+        }
+
+        function updateAllSelectors() {
+            const numCols = App.numericCols();
+            const catCols = App.categoricalCols();
+            const allCols = App.headers;
+
+            // Descriptive checkboxes
+            renderColCheckboxes('descColCheckboxes', numCols);
+            renderColCheckboxes('tableColCheckboxes', App.headers, true);            // Correlation checkboxes
+            renderColCheckboxes('corrColCheckboxes', numCols);
+            fillSelect('freqCol', App.headers);
+            fillSelect('crossRowVar', App.headers);
+            fillSelect('crossColVar', App.headers);
+            // Regression
+            fillSelect('regYVar', numCols);
+            renderColCheckboxes('regXCheckboxes', numCols.filter(c => true));
+            // Hypothesis tests
+            fillSelect('ttDepVar', numCols);
+            fillSelect('ttGroupVar', catCols);
+            fillSelect('anovaDepVar', numCols);
+            fillSelect('anovaGroupVar', catCols);
+            fillSelect('chi2Var1', allCols);
+            fillSelect('chi2Var2', allCols);
+            // Charts
+            fillSelect('chartXVar', allCols);
+            fillSelect('chartYVar', allCols);
+            fillSelect('chartGroupVar', [...catCols.map(c => ({ val: c, label: c })), { val: '', label: 'None' }]);
+        }
+
+        function renderColCheckboxes(containerId, cols, defaultChecked = false) {
+            const c = document.getElementById(containerId);
+            if (!c) return;
+            c.innerHTML = '';
+            cols.forEach(col => {
+                const type = App.columnTypes[col] || 'text';
+                const label = document.createElement('label');
+                label.className = 'checkbox-item' + (defaultChecked ? ' checked' : '');
+                label.innerHTML = `<input type="checkbox" value="${col}" ${defaultChecked ? 'checked' : ''}> ${col} <span class="type-badge ${type === 'numeric' ? 'num' : type === 'categorical' ? 'cat' : 'txt'}">${type}</span>`;
+                label.querySelector('input').addEventListener('change', () => {
+                    label.classList.toggle('checked');
+                    if (containerId === 'tableColCheckboxes') renderTable();
+                });
+                c.appendChild(label);
+            });
+        }
+
+        function fillSelect(id, cols) {
+            const s = document.getElementById(id);
+            if (!s) return;
+            const prev = s.value;
+            s.innerHTML = '';
+            if (cols.length === 0) { s.innerHTML = '<option value="">No columns available</option>'; return; }
+            cols.forEach(c => {
+                const val = typeof c === 'object' ? c.val : c;
+                const label = typeof c === 'object' ? c.label : c;
+                const opt = document.createElement('option');
+                opt.value = val; opt.textContent = label;
+                s.appendChild(opt);
+            });
+            if (prev && cols.some(c => (typeof c === 'object' ? c.val : c) === prev)) s.value = prev;
+        }
+
+        function getCheckedValues(containerId) {
+            return [...document.querySelectorAll(`#${containerId} input:checked`)].map(i => i.value);
+        }
+
+        // ======================== SAMPLE DATA GENERATORS ========================
+        function genClinicalTrial() {
+            const data = [];
+            const groups = ['Control', 'Treatment_A', 'Treatment_B'];
+            for (let i = 1; i <= 150; i++) {
+                const group = groups[i % 3 === 0 ? 0 : i % 3 === 1 ? 1 : 2];
+                const isTx = group !== 'Control';
+                const age = Math.round(20 + Math.random() * 45);
+                const bmi = Math.round((18 + Math.random() * 18) * 10) / 10;
+                const baseBP = 115 + Math.random() * 30;
+                const systolic = Math.round(isTx ? baseBP - 8 - Math.random() * 18 : baseBP);
+                const diastolic = Math.round(isTx ? 70 + Math.random() * 10 : 75 + Math.random() * 15);
+                const days = isTx ? Math.round(10 + Math.random() * 80) : 0;
+                const baseScore = 35 + Math.random() * 25;
+                const outcome = Math.min(100, Math.round(isTx ? baseScore + days * 0.4 + Math.random() * 8 : baseScore + Math.random() * 6));
+                const gender = Math.random() > 0.48 ? 'Male' : 'Female';
+                const smoker = Math.random() > 0.7 ? 'Yes' : 'No';
+                data.push({ id: i, group, age, bmi, systolic_bp: systolic, diastolic_bp: diastolic, treatment_days: days, outcome_score: outcome, gender, smoker });
+            }
+            return data;
+        }
+
+        function genSurveyData() {
+            const data = [];
+            const depts = ['Engineering', 'Marketing', 'Sales', 'HR', 'Finance'];
+            const levels = ['Junior', 'Mid', 'Senior', 'Lead'];
+            for (let i = 1; i <= 200; i++) {
+                const dept = depts[Math.floor(Math.random() * depts.length)];
+                const level = levels[Math.floor(Math.random() * levels.length)];
+                const exp = level === 'Junior' ? Math.round(Math.random() * 3) : level === 'Mid' ? 3 + Math.round(Math.random() * 4) : level === 'Senior' ? 7 + Math.round(Math.random() * 5) : 12 + Math.round(Math.random() * 8);
+                const baseSal = { Junior: 40000, Mid: 60000, Senior: 85000, Lead: 110000 }[level];
+                const deptMul = { Engineering: 1.15, Marketing: 1.0, Sales: 1.05, HR: 0.95, Finance: 1.1 }[dept];
+                const salary = Math.round((baseSal + Math.random() * 20000) * deptMul);
+                const satisfaction = Math.round((3 + Math.random() * 7) * 10) / 10;
+                const hours = Math.round((35 + Math.random() * 20) * 10) / 10;
+                const remote = Math.random() > 0.4 ? 'Yes' : 'No';
+                data.push({ id: i, department: dept, level, experience_years: exp, salary, satisfaction, weekly_hours: hours, remote_work: remote });
+            }
+            return data;
+        }
+
+        function genIrisData() {
+            const species = ['setosa', 'versicolor', 'virginica'];
+            const params = {
+                setosa: { sl: [4.3, 5.8, 5.0, 0.35], sw: [2.3, 4.4, 3.4, 0.38], pl: [1.0, 1.9, 1.5, 0.17], pw: [0.1, 0.6, 0.2, 0.10] },
+                versicolor: { sl: [4.9, 7.0, 5.9, 0.52], sw: [2.0, 3.4, 2.8, 0.31], pl: [3.0, 5.1, 4.3, 0.47], pw: [1.0, 1.8, 1.3, 0.20] },
+                virginica: { sl: [4.9, 7.9, 6.6, 0.64], sw: [2.2, 3.8, 3.0, 0.32], pl: [4.5, 6.9, 5.6, 0.55], pw: [1.4, 2.5, 2.0, 0.27] }
+            };
+            const data = [];
+            species.forEach(sp => {
+                const p = params[sp];
+                for (let i = 0; i < 50; i++) {
+                    const rand = () => (Math.random() + Math.random() + Math.random()) / 3; // triangular approx
+                    const sl = Math.round((p.sl[0] + rand() * (p.sl[1] - p.sl[0])) * 10) / 10;
+                    const sw = Math.round((p.sw[0] + rand() * (p.sw[1] - p.sw[0])) * 10) / 10;
+                    const pl = Math.round((p.pl[0] + rand() * (p.pl[1] - p.pl[0])) * 10) / 10;
+                    const pw = Math.round((p.pw[0] + rand() * (p.pw[1] - p.pw[0])) * 10) / 10;
+                    data.push({ id: data.length + 1, species: sp, sepal_length: sl, sepal_width: sw, petal_length: pl, petal_width: pw });
+                }
+            });
+            return data;
+        }
+
+        // ======================== TABLE RENDERING ========================
+        function renderTable() {
+            const container = document.getElementById('tableContainer');
+            if (App.rawData.length === 0) {
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-table"></i><h3>No data loaded</h3><p>Import data first to view the table.</p></div>';
+                return;
+            }
+            const selectedCols = getCheckedValues('tableColCheckboxes');
+            const displayHeaders = selectedCols.length > 0 ? selectedCols : App.headers;
+            const data = App.paginatedData;
+            let html = '<div class="table-wrap" style="max-height:520px;overflow:auto"><table class="data-table"><thead><tr>';
+            html += '<th style="width:50px;text-align:center">#</th>';
+            displayHeaders.forEach(h => {
+                const sorted = App.sortCol === h;
+                const icon = sorted ? (App.sortDir === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort';
+                const type = App.columnTypes[h];
+                const hasFilter = App.columnFilters[h] && App.columnFilters[h].length > 0;
+                html += `<th class="${sorted ? 'sorted' : ''}" onclick="sortTable('${h}')" style="position:relative">${h} <span class="type-badge ${type === 'numeric' ? 'num' : type === 'categorical' ? 'cat' : 'txt'}">${type}</span> <i class="fas ${icon} sort-icon"></i> <button class="col-filter-btn ${hasFilter ? 'active' : ''}" onclick="event.stopPropagation();toggleColFilter('${h}',this)"><i class="fas fa-filter"></i></button></th>`;
+            });
+            html += '</tr></thead><tbody>';
+            data.forEach((row, idx) => {
+                const rowNum = (App.currentPage - 1) * App.rowsPerPage + idx + 1;
+                html += `<tr><td style="text-align:center;color:var(--text-muted);font-size:11px">${rowNum}</td>`;
+                displayHeaders.forEach(h => {
+                    html += `<td>${row[h] !== null && row[h] !== undefined ? row[h] : ''}</td>`;
+                });
+                html += '</tr>';
+            });
+            html += '</tbody></table></div>';
+            html += renderPagination();
+            container.innerHTML = html;
+        }
+
+        function renderPagination() {
+            const tp = App.totalPages;
+            if (tp <= 1) return `<div class="table-pagination"><span>Showing ${App.filteredData.length} of ${App.rawData.length} rows</span></div>`;
+            let btns = '';
+            btns += `<button class="page-btn" onclick="goPage(1)" ${App.currentPage === 1 ? 'disabled' : ''}><i class="fas fa-angle-double-left"></i></button>`;
+            btns += `<button class="page-btn" onclick="goPage(${App.currentPage - 1})" ${App.currentPage === 1 ? 'disabled' : ''}><i class="fas fa-angle-left"></i></button>`;
+            let start = Math.max(1, App.currentPage - 2), end = Math.min(tp, start + 4);
+            if (end - start < 4) start = Math.max(1, end - 4);
+            for (let i = start; i <= end; i++) {
+                btns += `<button class="page-btn ${i === App.currentPage ? 'active' : ''}" onclick="goPage(${i})">${i}</button>`;
+            }
+            btns += `<button class="page-btn" onclick="goPage(${App.currentPage + 1})" ${App.currentPage === tp ? 'disabled' : ''}><i class="fas fa-angle-right"></i></button>`;
+            btns += `<button class="page-btn" onclick="goPage(${tp})" ${App.currentPage === tp ? 'disabled' : ''}><i class="fas fa-angle-double-right"></i></button>`;
+            return `<div class="table-pagination"><span>Showing ${(App.currentPage - 1) * App.rowsPerPage + 1}–${Math.min(App.currentPage * App.rowsPerPage, App.filteredData.length)} of ${App.filteredData.length} rows</span><div class="page-btns">${btns}</div></div>`;
+        }
+
+        function sortTable(col) {
+            if (App.sortCol === col) App.sortDir = App.sortDir === 'asc' ? 'desc' : 'asc';
+            else { App.sortCol = col; App.sortDir = 'asc'; }
+            renderTable();
+        }
+
+        function goPage(p) { App.currentPage = Math.max(1, Math.min(App.totalPages, p)); renderTable(); }
+
+        let activeFilterPopup = null;
+
+        function closeFilterPopup() {
+            if (activeFilterPopup) { activeFilterPopup.remove(); activeFilterPopup = null; }
+        }
+
+        function toggleColFilter(colName, btn) {
+            event.stopPropagation();
+            if (activeFilterPopup) { closeFilterPopup(); if (activeFilterPopup) return; }
+            const uniqueVals = [...new Set(App.rawData.map(r => String(r[colName] ?? '')))].sort((a, b) => {
+                const na = parseFloat(a), nb = parseFloat(b);
+                if (!isNaN(na) && !isNaN(nb)) return na - nb;
+                return a.localeCompare(b);
+            });
+            const currentFilter = App.columnFilters[colName] || [];
+
+            const popup = document.createElement('div');
+            popup.className = 'col-filter-popup';
+            popup.innerHTML = `
+        <input class="filter-search" placeholder="Search values..." oninput="filterPopupSearch(this)">
+        <div class="filter-list">
+            ${uniqueVals.map(v => `<label class="filter-item"><input type="checkbox" value="${v.replace(/"/g, '&quot;')}" ${currentFilter.includes(v) ? '' : 'checked'}> <span style="overflow:hidden;text-overflow:ellipsis">${v || '(empty)'}</span></label>`).join('')}
+        </div>
+        <div class="filter-actions">
+            <button class="btn btn-sm btn-primary" onclick="applyColFilter('${colName}', this)">Apply</button>
+            <button class="btn btn-sm" onclick="clearColFilter('${colName}', this)">Clear</button>
+        </div>
+    `;
+            btn.closest('th').appendChild(popup);
+            activeFilterPopup = popup;
+
+            popup.addEventListener('click', e => e.stopPropagation());
+            setTimeout(() => popup.querySelector('.filter-search').focus(), 50);
+        }
+
+        function filterPopupSearch(input) {
+            const q = input.value.toLowerCase();
+            input.closest('.col-filter-popup').querySelectorAll('.filter-item').forEach(item => {
+                item.style.display = item.textContent.toLowerCase().includes(q) ? '' : 'none';
+            });
+        }
+
+        function applyColFilter(colName, btn) {
+            const popup = btn.closest('.col-filter-popup');
+            const unchecked = [];
+            popup.querySelectorAll('.filter-item input:not(:checked)').forEach(cb => unchecked.push(cb.value));
+            if (unchecked.length === 0) {
+                delete App.columnFilters[colName];
+            } else {
+                App.columnFilters[colName] = unchecked;
+            }
+            closeFilterPopup();
+            App.currentPage = 1;
+            renderTable();
+        }
+
+        function clearColFilter(colName, btn) {
+            delete App.columnFilters[colName];
+            closeFilterPopup();
+            App.currentPage = 1;
+            renderTable();
+        }
+
+        document.addEventListener('click', closeFilterPopup);
+
+
+        function renderSummaryCards() {
+            const c = document.getElementById('summaryCards');
+            if (App.rawData.length === 0) { c.innerHTML = ''; return; }
+            const numC = App.numericCols().length, catC = App.categoricalCols().length;
+            let missing = 0;
+            App.rawData.forEach(r => App.headers.forEach(h => { if (r[h] === null || r[h] === undefined || r[h] === '') missing++; }));
+            c.innerHTML = `
+        <div class="stat-card"><div class="stat-icon blue"><i class="fas fa-layer-group"></i></div><div><div class="stat-value">${App.rawData.length.toLocaleString()}</div><div class="stat-label">Total Rows</div></div></div>
+        <div class="stat-card"><div class="stat-icon purple"><i class="fas fa-columns"></i></div><div><div class="stat-value">${App.headers.length}</div><div class="stat-label">Columns</div></div></div>
+        <div class="stat-card"><div class="stat-icon green"><i class="fas fa-hashtag"></i></div><div><div class="stat-value">${numC}</div><div class="stat-label">Numeric Columns</div></div></div>
+        <div class="stat-card"><div class="stat-icon yellow"><i class="fas fa-tags"></i></div><div><div class="stat-value">${catC}</div><div class="stat-label">Categorical Columns</div></div></div>
+    `;
+        }
+
+        function calcFrequencyTable() {
+            const col = document.getElementById('freqCol').value;
+            if (!col) { toast('Select a column.', 'warning'); return; }
+            const vals = App.rawData.map(r => String(r[col] ?? '')).filter(v => v !== '');
+            const total = vals.length;
+            const counts = {};
+            vals.forEach(v => counts[v] = (counts[v] || 0) + 1);
+            const sorted = Object.entries(counts).sort((a, b) => {
+                const na = parseFloat(a[0]), nb = parseFloat(b[0]);
+                if (!isNaN(na) && !isNaN(nb)) return na - nb;
+                return b[1] - a[1];
+            });
+
+            let html = '<div class="card fade-in"><div class="card-header"><div class="card-title"><i class="fas fa-table"></i> Frequency Table — ' + col + '</div>';
+            html += '<div class="table-actions"><button class="btn btn-sm" onclick="copyTable(this)"><i class="fas fa-copy"></i> Copy</button><button class="btn btn-sm" onclick="downloadTableCsv(this,\'frequency-' + col + '\')"><i class="fas fa-download"></i> CSV</button></div></div>';
+            html += '<div class="table-wrap"><table class="results-table"><thead><tr><th>Value</th><th>Frequency</th><th>Percent</th><th>Cumulative Freq.</th><th>Cumulative %</th></tr></thead><tbody>';
+            let cumFreq = 0;
+            sorted.forEach(([val, count]) => {
+                cumFreq += count;
+                const pct = (count / total * 100);
+                const cumPct = (cumFreq / total * 100);
+                html += `<tr><td><strong>${val}</strong></td><td>${count}</td><td>${pct.toFixed(1)}%</td><td>${cumFreq}</td><td>${cumPct.toFixed(1)}%</td></tr>`;
+            });
+            html += `<tr style="font-weight:700;border-top:2px solid var(--border)"><td>Total</td><td>${total}</td><td>100.0%</td><td>${total}</td><td>100.0%</td></tr>`;
+            html += '</tbody></table></div></div>';
+            document.getElementById('freqResults').innerHTML = html;
+        }
+
+        function calcCrossTab() {
+            const rowVar = document.getElementById('crossRowVar').value;
+            const colVar = document.getElementById('crossColVar').value;
+            const mode = document.getElementById('crossMode').value;
+            if (!rowVar || !colVar) { toast('Select both variables.', 'warning'); return; }
+            if (rowVar === colVar) { toast('Select two different variables.', 'warning'); return; }
+
+            const cont = {}, margR = {}, margC = {};
+            let total = 0;
+            App.rawData.forEach(r => {
+                const rv = String(r[rowVar] ?? ''), cv = String(r[colVar] ?? '');
+                (cont[rv] = cont[rv] || {})[cv] = (cont[rv][cv] || 0) + 1;
+                margR[rv] = (margR[rv] || 0) + 1;
+                margC[cv] = (margC[cv] || 0) + 1;
+                total++;
+            });
+            const rows = Object.keys(cont).sort();
+            const cols = Object.keys(margC).sort();
+
+            function getCell(r, c) {
+                const count = (cont[r] && cont[r][c]) || 0;
+                if (mode === 'count') return count;
+                if (mode === 'rowpct') return margR[r] ? (count / margR[r] * 100).toFixed(1) + '%' : '0.0%';
+                if (mode === 'colpct') return margC[c] ? (count / margC[c] * 100).toFixed(1) + '%' : '0.0%';
+                return total ? (count / total * 100).toFixed(1) + '%' : '0.0%';
+            }
+            function getMargLabel(key, isRow) {
+                const v = isRow ? margR[key] : margC[key];
+                if (mode === 'count') return v;
+                if (mode === 'rowpct') return '100.0%';
+                if (mode === 'colpct') return '100.0%';
+                return (v / total * 100).toFixed(1) + '%';
+            }
+
+            const modeLabels = { count: 'Count', rowpct: 'Row %', colpct: 'Column %', totalpct: 'Total %' };
+
+            let html = '<div class="card fade-in"><div class="card-header"><div class="card-title"><i class="fas fa-th"></i> Cross-Tabulation — ' + rowVar + ' × ' + colVar + ' (' + modeLabels[mode] + ')</div>';
+            html += '<div class="table-actions"><button class="btn btn-sm" onclick="copyTable(this)"><i class="fas fa-copy"></i> Copy</button><button class="btn btn-sm" onclick="downloadTableCsv(this,\'crosstab-' + rowVar + '-' + colVar + '\')"><i class="fas fa-download"></i> CSV</button></div></div>';
+            html += '<div class="table-wrap"><table class="results-table"><thead><tr><th></th>';
+            cols.forEach(c => html += `<th>${c}</th>`);
+            html += '<th>Total</th></tr></thead><tbody>';
+            rows.forEach(r => {
+                html += `<tr><td><strong>${r}</strong></td>`;
+                cols.forEach(c => html += `<td>${getCell(r, c)}</td>`);
+                html += `<td><strong>${getMargLabel(r, true)}</strong></td></tr>`;
+            });
+            html += '<tr style="font-weight:700;border-top:2px solid var(--border)"><td>Total</td>';
+            cols.forEach(c => html += `<td>${getMargLabel(c, false)}</td>`);
+            html += `<td>${mode === 'count' ? total : '100.0%'}</td></tr>`;
+            html += '</tbody></table></div></div>';
+            document.getElementById('crossResults').innerHTML = html;
+        }
+
+        // ======================== DESCRIPTIVE STATISTICS ========================
+        function calcDescriptive() {
+            const cols = getCheckedValues('descColCheckboxes');
+            if (cols.length === 0) { toast('Select at least one column.', 'warning'); return; }
+            let html = '<div class="card fade-in"><div class="card-header"><div class="card-title"><i class="fas fa-table"></i> Results</div><div class="table-actions"><button class="btn btn-sm" onclick="copyTable(this)"><i class="fas fa-copy"></i> Copy</button><button class="btn btn-sm" onclick="downloadTableCsv(this,\'descriptive-stats\')"><i class="fas fa-download"></i> CSV</button></div></div>';
+            html += '<div class="table-wrap"><table class="results-table"><thead><tr><th>Statistic</th>';
+            cols.forEach(c => html += `<th>${c}</th>`);
+            html += '</tr></thead><tbody>';
+            const stats = ['Count', 'Mean', 'Median', 'Mode', 'Std Dev', 'Variance', 'Min', 'Max', 'Range', 'Q1 (25%)', 'Q3 (75%)', 'IQR', 'Skewness', 'Kurtosis'];
+            const fns = {
+                'Count': v => v.length,
+                'Mean': v => jStat.mean(v),
+                'Median': v => jStat.median(v),
+                'Mode': v => { const m = jStat.mode(v); return Array.isArray(m) ? m[0] : m; },
+                'Std Dev': v => jStat.stdev(v, true),
+                'Variance': v => jStat.variance(v, true),
+                'Min': v => jStat.min(v),
+                'Max': v => jStat.max(v),
+                'Range': v => jStat.max(v) - jStat.min(v),
+                'Q1 (25%)': v => jStat.percentile(v, 0.25),
+                'Q3 (75%)': v => jStat.percentile(v, 0.75),
+                'IQR': v => jStat.percentile(v, 0.75) - jStat.percentile(v, 0.25),
+                'Skewness': v => jStat.skewness(v),
+                'Kurtosis': v => jStat.kurtosis(v)
+            };
+            stats.forEach(s => {
+                html += `<tr><td><strong>${s}</strong></td>`;
+                cols.forEach(c => {
+                    const v = getNumeric(c);
+                    html += `<td>${v.length > 0 ? fmt(fns[s](v), s === 'Count' ? 0 : 4) : '—'}</td>`;
+                });
+                html += '</tr>';
+            });
+            // Jarque-Bera row
+            html += '<tr><td><strong>Jarque-Bera p</strong></td>';
+            cols.forEach(c => {
+                const v = getNumeric(c);
+                if (v.length < 3) { html += '<td>—</td>'; return; }
+                const jb = jarqueBera(v);
+                const cls = jb.p < 0.05 ? 'text-danger' : 'text-success';
+                html += `<td class="${cls}">${fmtP(jb.p)}</td>`;
+            });
+            html += '</tr></tbody></table></div></div>';
+            // Interpretation
+            html += '<div class="interpretation-box mt-4 fade-in"><strong>Interpretation:</strong><br>';
+            cols.forEach(c => {
+                const v = getNumeric(c);
+                if (v.length < 3) return;
+                const jb = jarqueBera(v);
+                const skew = jStat.skewness(v);
+                html += `<br><strong>${c}:</strong> `;
+                if (jb.p < 0.05) html += `The Jarque-Bera test suggests the distribution is NOT normal (p < 0.05).`;
+                else html += `The Jarque-Bera test does not reject normality (p ≥ 0.05).`;
+                if (Math.abs(skew) > 1) html += ` The distribution is notably ${skew > 0 ? 'right' : 'left'}-skewed (skewness = ${fmt(skew)}).`;
+                else html += ` Skewness is within acceptable range (${fmt(skew)}).`;
+            });
+            html += '</div>';
+            document.getElementById('descResults').innerHTML = html;
+        }
+
+        // ======================== CORRELATION ========================
+        function calcCorrelation() {
+            const cols = getCheckedValues('corrColCheckboxes');
+            const method = document.getElementById('corrMethod').value;
+            if (cols.length < 2) { toast('Select at least 2 columns.', 'warning'); return; }
+            const n = cols.length;
+            const matrix = Array.from({ length: n }, () => new Array(n).fill(0));
+            const pMatrix = Array.from({ length: n }, () => new Array(n).fill(1));
+            for (let i = 0; i < n; i++) {
+                for (let j = 0; j < n; j++) {
+                    if (i === j) { matrix[i][j] = 1; pMatrix[i][j] = 0; continue; }
+                    const vi = getNumeric(cols[i]), vj = getNumeric(cols[j]);
+                    // Use complete cases
+                    const pairs = vi.map((v, idx) => [v, vj[idx]]).filter(p => !isNaN(p[0]) && !isNaN(p[1]));
+                    if (pairs.length < 3) { matrix[i][j] = NaN; continue; }
+                    const xi = pairs.map(p => p[0]), yi = pairs.map(p => p[1]);
+                    if (method === 'pearson') { const r = pearsonCorr(xi, yi); matrix[i][j] = r.r; pMatrix[i][j] = r.p; }
+                    else { const r = spearmanCorr(xi, yi); matrix[i][j] = r.rho; pMatrix[i][j] = r.p; }
+                }
+            }
+            // Render matrix
+            let html = '<div class="card fade-in"><div class="card-header"><div class="card-title"><i class="fas fa-th"></i> ' + (method === 'pearson' ? 'Pearson' : 'Spearman') + ' Correlation Matrix</div><div class="table-actions"><button class="btn btn-sm" onclick="copyTable(this)"><i class="fas fa-copy"></i> Copy</button><button class="btn btn-sm" onclick="downloadTableCsv(this,\'correlation-matrix\')"><i class="fas fa-download"></i> CSV</button></div></div>';
+            html += '<div style="overflow-x:auto"><table style="border-collapse:collapse"><tr><td class="corr-label"></td>';
+            cols.forEach(c => html += `<td class="corr-label">${c}</td>`);
+            html += '</tr>';
+            for (let i = 0; i < n; i++) {
+                html += `<tr><td class="corr-label">${cols[i]}</td>`;
+                for (let j = 0; j < n; j++) {
+                    const v = matrix[i][j];
+                    if (isNaN(v)) { html += '<td class="corr-cell" style="background:var(--bg-input)">N/A</td>'; continue; }
+                    let bg;
+                    if (v >= 0) bg = `rgba(34,211,238,${Math.abs(v) * 0.8})`;
+                    else bg = `rgba(248,113,113,${Math.abs(v) * 0.8})`;
+                    const tc = Math.abs(v) > 0.5 ? '#fff' : 'var(--text-primary)';
+                    html += `<td class="corr-cell" style="background:${bg};color:${tc}" title="${cols[i]} vs ${cols[j]}: ${method === 'pearson' ? 'r' : 'rho'}=${fmt(v)}, ${fmtP(pMatrix[i][j])}">${fmt(v, 3)}</td>`;
+                }
+                html += '</tr>';
+            }
+            html += '</table></div></div>';
+            // Pairwise table
+            html += '<div class="card fade-in mt-4"><div class="card-header"><div class="card-title"><i class="fas fa-list"></i> Pairwise Details</div><div class="table-actions"><button class="btn btn-sm" onclick="copyTable(this)"><i class="fas fa-copy"></i> Copy</button><button class="btn btn-sm" onclick="downloadTableCsv(this,\'correlation-pairwise\')"><i class="fas fa-download"></i> CSV</button></div></div>';
+            html += '<div class="table-wrap"><table class="results-table"><thead><tr><th>Variable 1</th><th>Variable 2</th><th>' + (method === 'pearson' ? 'r' : 'rho') + '</th><th>p-value</th><th>Interpretation</th></tr></thead><tbody>';
+            for (let i = 0; i < n; i++) {
+                for (let j = i + 1; j < n; j++) {
+                    const v = matrix[i][j];
+                    const p = pMatrix[i][j];
+                    const sig = p < 0.01 ? '***' : p < 0.05 ? '**' : p < 0.10 ? '*' : '';
+                    let strength = Math.abs(v) < 0.1 ? 'Negligible' : Math.abs(v) < 0.3 ? 'Weak' : Math.abs(v) < 0.5 ? 'Moderate' : Math.abs(v) < 0.7 ? 'Strong' : 'Very strong';
+                    const dir = v > 0 ? 'positive' : v < 0 ? 'negative' : 'no';
+                    const sigText = p < 0.05 ? 'statistically significant' : 'NOT statistically significant';
+                    html += `<tr><td>${cols[i]}</td><td>${cols[j]}</td><td>${fmt(v, 4)} ${sig}</td><td class="${p < 0.05 ? 'text-success' : 'text-danger'}">${fmtP(p)}</td><td>${strength} ${dir} correlation (${sigText})</td></tr>`;
+                }
+            }
+            html += '</tbody></table></div></div>';
+            // Interpretation
+            html += '<div class="interpretation-box fade-in mt-4"><strong>Interpretation Guide:</strong><br>';
+            html += 'Significance codes: *** p &lt; 0.01, ** p &lt; 0.05, * p &lt; 0.10<br>';
+            html += 'Strength: |r| &lt; 0.1 negligible, 0.1–0.3 weak, 0.3–0.5 moderate, 0.5–0.7 strong, &gt; 0.7 very strong.<br>';
+            html += '<strong>Note:</strong> Correlation does not imply causation. Consider confounding variables and study design before drawing causal conclusions.</div>';
+            document.getElementById('corrResults').innerHTML = html;
+        }
+
+        // ======================== HYPOTHESIS TESTS ========================
+        function calcTTest() {
+            const depVar = document.getElementById('ttDepVar').value;
+            const groupVar = document.getElementById('ttGroupVar').value;
+            const alpha = parseFloat(document.getElementById('ttAlpha').value);
+            if (!depVar || !groupVar) { toast('Select both dependent and grouping variables.', 'warning'); return; }
+            const groups = getGrouped(depVar, groupVar);
+            const keys = Object.keys(groups);
+            if (keys.length !== 2) { toast(`Grouping variable must have exactly 2 groups. Found: ${keys.join(', ')}`, 'error'); return; }
+            const [k1, k2] = keys;
+            const g1 = groups[k1], g2 = groups[k2];
+            const result = welchTTest(g1, g2);
+            if (!result) { toast('Could not compute test. Check data.', 'error'); return; }
+            const sig = result.p < alpha;
+            let html = '<div class="card fade-in"><div class="card-header"><div class="card-title"><i class="fas fa-flask"></i> Independent Samples T-Test (Welch\'s)</div><div class="table-actions"><button class="btn btn-sm" onclick="copyTable(this)"><i class="fas fa-copy"></i> Copy</button><button class="btn btn-sm" onclick="downloadTableCsv(this,\'ttest\')"><i class="fas fa-download"></i> CSV</button></div></div>';
+            html += '<div class="table-wrap"><table class="results-table"><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody>';
+            html += `<tr><td>Group 1 (${k1})</td><td>n = ${result.n1}, Mean = ${fmt(result.m1)}, SD = ${fmt(Math.sqrt(result.v1))}</td></tr>`;
+            html += `<tr><td>Group 2 (${k2})</td><td>n = ${result.n2}, Mean = ${fmt(result.m2)}, SD = ${fmt(Math.sqrt(result.v2))}</td></tr>`;
+            html += `<tr><td>Mean Difference</td><td>${fmt(result.diff)}</td></tr>`;
+            html += `<tr><td>t-statistic</td><td>${fmt(result.t)}</td></tr>`;
+            html += `<tr><td>Degrees of Freedom</td><td>${fmt(result.df, 2)}</td></tr>`;
+            html += `<tr><td>p-value</td><td class="${sig ? 'text-success' : 'text-danger'}">${fmtP(result.p)}</td></tr>`;
+            html += `<tr><td>Significance Level</td><td>&alpha; = ${alpha}</td></tr>`;
+            html += `<tr><td>Decision</td><td class="${sig ? 'text-success' : 'text-danger'}"><strong>${sig ? 'Reject H\u2080' : 'Fail to reject H\u2080'}</strong></td></tr>`;
+            html += '</tbody></table></div></div>';
+            // Effect size (Cohen's d)
+            const pooledSD = Math.sqrt((result.v1 * (result.n1 - 1) + result.v2 * (result.n2 - 1)) / (result.n1 + result.n2 - 2));
+            const d = pooledSD > 0 ? Math.abs(result.diff) / pooledSD : 0;
+            const dStr = d < 0.2 ? 'negligible' : d < 0.5 ? 'small' : d < 0.8 ? 'medium' : 'large';
+            html += `<div class="stat-cards mt-4 fade-in">
+        <div class="stat-card"><div class="stat-icon blue"><i class="fas fa-arrows-alt-h"></i></div><div><div class="stat-value">${fmt(d, 3)}</div><div class="stat-label">Cohen's d (effect size)</div></div></div>
+        <div class="stat-card"><div class="stat-icon ${sig ? 'green' : 'yellow'}"><i class="fas fa-${sig ? 'check' : 'times'}"></i></div><div><div class="stat-value">${sig ? 'Significant' : 'Not Significant'}</div><div class="stat-label">at &alpha; = ${alpha}</div></div></div>
+    </div>`;
+            html += `<div class="interpretation-box ${sig ? 'success' : 'warning'} fade-in mt-4"><strong>Interpretation:</strong><br>`;
+            html += `There is ${sig ? 'a statistically significant' : 'no statistically significant'} difference in <strong>${depVar}</strong> between <strong>${k1}</strong> (M = ${fmt(result.m1)}) and <strong>${k2}</strong> (M = ${fmt(result.m2)}), t(${fmt(result.df, 1)}) = ${fmt(result.t)}, ${fmtP(result.p)}.<br>`;
+            html += `The effect size (Cohen's d = ${fmt(d, 3)}) is considered <strong>${dStr}</strong>. ${d >= 0.8 ? 'This is a practically meaningful difference.' : d >= 0.5 ? 'This is a moderate practical difference.' : 'While statistically ' + (sig ? 'significant' : 'non-significant') + ', the practical significance may be limited.'}</div>`;
+            document.getElementById('hypResults').innerHTML = html;
+        }
+
+        function calcAnova() {
+            const depVar = document.getElementById('anovaDepVar').value;
+            const groupVar = document.getElementById('anovaGroupVar').value;
+            const alpha = parseFloat(document.getElementById('anovaAlpha').value);
+            if (!depVar || !groupVar) { toast('Select both variables.', 'warning'); return; }
+            const groups = getGrouped(depVar, groupVar);
+            const keys = Object.keys(groups);
+            if (keys.length < 3) { toast(`ANOVA requires 3+ groups. Found: ${keys.length}. Use T-Test for 2 groups.`, 'error'); return; }
+            const result = oneWayAnova(groups);
+            if (!result) { toast('Could not compute ANOVA.', 'error'); return; }
+            const sig = result.p < alpha;
+            let html = '<div class="card fade-in"><div class="card-header"><div class="card-title"><i class="fas fa-flask"></i> One-Way ANOVA</div><div class="table-actions"><button class="btn btn-sm" onclick="copyTable(this)"><i class="fas fa-copy"></i> Copy</button><button class="btn btn-sm" onclick="downloadTableCsv(this,\'anova\')"><i class="fas fa-download"></i> CSV</button></div></div>';
+            // ANOVA table
+            html += '<div class="table-wrap"><table class="results-table"><thead><tr><th>Source</th><th>SS</th><th>df</th><th>MS</th><th>F</th><th>p-value</th></tr></thead><tbody>';
+            html += `<tr><td>Between Groups</td><td>${fmt(result.ssb, 3)}</td><td>${result.dfb}</td><td>${fmt(result.msb, 3)}</td><td rowspan="2" style="vertical-align:middle;font-weight:700">${fmt(result.F, 4)}</td><td rowspan="2" style="vertical-align:middle" class="${sig ? 'text-success' : 'text-danger'}"><strong>${fmtP(result.p)}</strong></td></tr>`;
+            html += `<tr><td>Within Groups</td><td>${fmt(result.ssw, 3)}</td><td>${result.dfw}</td><td>${fmt(result.msw, 3)}</td></tr>`;
+            html += `<tr><td>Total</td><td>${fmt(result.ssb + result.ssw, 3)}</td><td>${result.dfb + result.dfw}</td><td></td><td></td><td></td></tr>`;
+            html += '</tbody></table></div></div>';
+            // Group summaries
+            html += '<div class="card fade-in mt-4"><div class="card-header"><div class="card-title"><i class="fas fa-users"></i> Group Summaries</div></div>';
+            html += '<div class="table-wrap"><table class="results-table"><thead><tr><th>Group</th><th>n</th><th>Mean</th><th>Std Dev</th></tr></thead><tbody>';
+            keys.forEach(k => {
+                const g = result.groupMeans[k];
+                html += `<tr><td>${k}</td><td>${g.n}</td><td>${fmt(g.mean)}</td><td>${fmt(g.std)}</td></tr>`;
+            });
+            html += '</tbody></table></div></div>';
+            // Effect size
+            const eta2 = result.ssb / (result.ssb + result.ssw);
+            const etaStr = eta2 < 0.06 ? 'small' : eta2 < 0.14 ? 'medium' : 'large';
+            html += `<div class="stat-cards mt-4 fade-in">
+        <div class="stat-card"><div class="stat-icon blue"><i class="fas fa-ruler"></i></div><div><div class="stat-value">${fmt(eta2, 4)}</div><div class="stat-label">&eta;&sup2; (effect size)</div></div></div>
+        <div class="stat-card"><div class="stat-icon ${sig ? 'green' : 'yellow'}"><i class="fas fa-${sig ? 'check' : 'times'}"></i></div><div><div class="stat-value">${sig ? 'Significant' : 'Not Significant'}</div><div class="stat-label">at &alpha; = ${alpha}</div></div></div>
+    </div>`;
+            html += `<div class="interpretation-box ${sig ? 'success' : 'warning'} fade-in mt-4"><strong>Interpretation:</strong><br>`;
+            html += `The one-way ANOVA ${sig ? 'reveals a statistically significant' : 'does NOT reveal a statistically significant'} difference in <strong>${depVar}</strong> across groups, F(${result.dfb}, ${result.dfw}) = ${fmt(result.F)}, ${fmtP(result.p)}.<br>`;
+            html += `Effect size &eta;&sup2; = ${fmt(eta2, 4)} (${etaStr}).<br>`;
+            if (sig) html += `<br><strong>Next step:</strong> Since the overall test is significant, run post-hoc pairwise comparisons (e.g., Tukey HSD) to identify which specific groups differ.`;
+            else html += `<br>No post-hoc tests are needed since the overall test is not significant.`;
+            html += '</div>';
+            document.getElementById('hypResults').innerHTML = html;
+        }
+
+        function calcChiSquare() {
+            const col1 = document.getElementById('chi2Var1').value;
+            const col2 = document.getElementById('chi2Var2').value;
+            const alpha = parseFloat(document.getElementById('chi2Alpha').value);
+            if (!col1 || !col2) { toast('Select both variables.', 'warning'); return; }
+            if (col1 === col2) { toast('Select two different variables.', 'warning'); return; }
+            const result = chiSquareTest(col1, col2);
+            if (!result) { toast('Could not compute Chi-Square.', 'error'); return; }
+            const sig = result.p < alpha;
+            // Check expected frequencies
+            let lowExpCount = 0, totalCells = 0;
+            result.rows.forEach(r => result.cols.forEach(c => { totalCells++; if (result.expected[r][c] < 5) lowExpCount++; }));
+            let html = '<div class="card fade-in"><div class="card-header"><div class="card-title"><i class="fas fa-flask"></i> Chi-Square Test of Independence</div><div class="table-actions"><button class="btn btn-sm" onclick="copyTable(this)"><i class="fas fa-copy"></i> Copy</button><button class="btn btn-sm" onclick="downloadTableCsv(this,\'chi-square\')"><i class="fas fa-download"></i> CSV</button></div></div>';
+            html += '<div class="table-wrap"><table class="results-table"><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody>';
+            html += `<tr><td>Chi-Square Statistic</td><td>${fmt(result.chi2, 4)}</td></tr>`;
+            html += `<tr><td>Degrees of Freedom</td><td>${result.df}</td></tr>`;
+            html += `<tr><td>p-value</td><td class="${sig ? 'text-success' : 'text-danger'}">${fmtP(result.p)}</td></tr>`;
+            html += `<tr><td>Total Observations</td><td>${result.total}</td></tr>`;
+            html += `<tr><td>Decision</td><td class="${sig ? 'text-success' : 'text-danger'}"><strong>${sig ? 'Reject H\u2080' : 'Fail to reject H\u2080'}</strong></td></tr>`;
+            html += '</tbody></table></div></div>';
+            // Contingency table
+            html += '<div class="card fade-in mt-4"><div class="card-header"><div class="card-title"><i class="fas fa-th"></i> Observed Frequencies</div><div class="table-actions"><button class="btn btn-sm" onclick="copyTable(this)"><i class="fas fa-copy"></i> Copy</button><button class="btn btn-sm" onclick="downloadTableCsv(this,\'chi-square-observed\')"><i class="fas fa-download"></i> CSV</button></div></div>';
+            html += '<div class="table-wrap"><table class="results-table"><thead><tr><th></th>';
+            result.cols.forEach(c => html += `<th>${c}</th>`);
+            html += '<th>Total</th></tr></thead><tbody>';
+            result.rows.forEach(r => {
+                html += `<tr><td><strong>${r}</strong></td>`;
+                let rowTotal = 0;
+                result.cols.forEach(c => { const v = result.cont[r][c] || 0; rowTotal += v; html += `<td>${v}</td>`; });
+                html += `<td><strong>${rowTotal}</strong></td></tr>`;
+            });
+            html += `<tr><td><strong>Total</strong></td>`;
+            result.cols.forEach(c => html += `<td><strong>${result.margC[c]}</strong></td>`);
+            html += `<td><strong>${result.total}</strong></td></tr>`;
+            html += '</tbody></table></div></div>';
+            // Cramér's V
+            const minDim = Math.min(result.rows.length, result.cols.length);
+            const cramersV = minDim <= 1 ? 0 : Math.sqrt(result.chi2 / (result.total * (minDim - 1)));
+            const vStr = cramersV < 0.1 ? 'negligible' : cramersV < 0.3 ? 'small' : cramersV < 0.5 ? 'medium' : 'large';
+            html += `<div class="stat-cards mt-4 fade-in">
+        <div class="stat-card"><div class="stat-icon blue"><i class="fas fa-ruler-combined"></i></div><div><div class="stat-value">${fmt(cramersV, 4)}</div><div class="stat-label">Cramer's V (effect size)</div></div></div>
+        <div class="stat-card"><div class="stat-icon ${sig ? 'green' : 'yellow'}"><i class="fas fa-${sig ? 'check' : 'times'}"></i></div><div><div class="stat-value">${sig ? 'Significant' : 'Not Significant'}</div><div class="stat-label">at &alpha; = ${alpha}</div></div></div>
+    </div>`;
+            html += `<div class="interpretation-box ${sig ? 'success' : 'warning'} fade-in mt-4"><strong>Interpretation:</strong><br>`;
+            html += `There is ${sig ? 'a statistically significant' : 'no statistically significant'} association between <strong>${col1}</strong> and <strong>${col2}</strong>, &chi;&sup2;(${result.df}) = ${fmt(result.chi2, 2)}, ${fmtP(result.p)}.<br>`;
+            html += `Cramer's V = ${fmt(cramersV, 4)} indicates a <strong>${vStr}</strong> association.`;
+            if (lowExpCount > 0) html += `<br><br><span class="text-warning"><strong>Warning:</strong> ${lowExpCount} of ${totalCells} cells have expected frequencies &lt; 5. Results may be unreliable. Consider combining categories or using Fisher's Exact Test.</span>`;
+            html += '</div>';
+            document.getElementById('hypResults').innerHTML = html;
+        }
+
+        // ======================== REGRESSION ========================
+        function calcRegression() {
+            const yVar = document.getElementById('regYVar').value;
+            const xVars = getCheckedValues('regXCheckboxes');
+            if (!yVar) { toast('Select a dependent variable (Y).', 'warning'); return; }
+            if (xVars.length === 0) { toast('Select at least one independent variable (X).', 'warning'); return; }
+            if (xVars.includes(yVar)) { toast('Dependent variable cannot also be an independent variable.', 'error'); return; }
+            const allCols = [yVar, ...xVars];
+            const complete = getCompleteCases(allCols);
+            if (complete.length < xVars.length + 2) { toast(`Not enough complete cases (need at least ${xVars.length + 2}, found ${complete.length}).`, 'error'); return; }
+            const yArr = complete.map(r => parseFloat(r[yVar]));
+            const xArrays = xVars.map(x => complete.map(r => parseFloat(r[x])));
+            const result = multipleRegression(yArr, xArrays);
+            if (!result) { toast('Regression failed. Possible multicollinearity or singular matrix.', 'error'); return; }
+            let html = '<div class="card fade-in"><div class="card-header"><div class="card-title"><i class="fas fa-chart-line"></i> Regression Results</div><div class="table-actions"><button class="btn btn-sm" onclick="copyTable(this)"><i class="fas fa-copy"></i> Copy</button><button class="btn btn-sm" onclick="downloadTableCsv(this,\'regression-summary\')"><i class="fas fa-download"></i> CSV</button></div></div>';
+            // Model summary
+            html += '<div class="table-wrap"><table class="results-table"><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody>';
+            html += `<tr><td>R-squared</td><td>${fmt(result.r2, 6)}</td></tr>`;
+            html += `<tr><td>Adjusted R-squared</td><td>${fmt(result.adjR2, 6)}</td></tr>`;
+            html += `<tr><td>F-statistic (model)</td><td>${fmt((result.ssTot - result.ssRes) / result.k / result.mse, 4)}</td></tr>`;
+            html += `<tr><td>p-value (model)</td><td>${fmtP(1 - jStat.centralF.cdf((result.ssTot - result.ssRes) / result.k / result.mse, result.k, result.n - result.k - 1))}</td></tr>`;
+            html += `<tr><td>Observations</td><td>${result.n}</td></tr>`;
+            html += `<tr><td>Residual Std Error</td><td>${fmt(Math.sqrt(result.mse), 4)}</td></tr>`;
+            html += '</tbody></table></div></div>';
+            // Coefficients table
+            html += '<div class="card fade-in mt-4"><div class="card-header"><div class="card-title"><i class="fas fa-superscript"></i> Coefficients</div><div class="table-actions"><button class="btn btn-sm" onclick="copyTable(this)"><i class="fas fa-copy"></i> Copy</button><button class="btn btn-sm" onclick="downloadTableCsv(this,\'regression-coefficients\')"><i class="fas fa-download"></i> CSV</button></div></div>';
+            html += '<div class="table-wrap"><table class="results-table"><thead><tr><th>Term</th><th>Estimate</th><th>Std Error</th><th>t-value</th><th>p-value</th><th>Signif.</th></tr></thead><tbody>';
+            const labels = ['Intercept', ...xVars];
+            result.beta.forEach((b, i) => {
+                const p = result.pVals[i];
+                const sig = p < 0.001 ? '***' : p < 0.01 ? '**' : p < 0.05 ? '*' : p < 0.10 ? '.' : '';
+                html += `<tr><td><strong>${labels[i]}</strong></td><td>${fmt(b, 6)}</td><td>${fmt(result.se[i], 6)}</td><td>${fmt(result.tStats[i], 4)}</td><td class="${p < 0.05 ? 'text-success' : 'text-danger'}">${fmtP(p)}</td><td>${sig}</td></tr>`;
+            });
+            html += '<tr><td colspan="6" style="font-size:11px;color:var(--text-muted)">Signif. codes: *** p&lt;0.001, ** p&lt;0.01, * p&lt;0.05, . p&lt;0.10</td></tr>';
+            html += '</tbody></table></div></div>';
+            // Equation
+            const eqParts = result.beta.map((b, i) => `${fmt(b, 4)}${i > 0 ? ' * ' + labels[i] : ''}`);
+            html += `<div class="card fade-in mt-4" style="font-family:monospace;font-size:14px;padding:16px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius)">`;
+            html += `<strong style="color:var(--accent)">Equation:</strong> ${yVar} = ${eqParts.join(' + ')}`;
+            html += '</div>';
+            // Interpretation
+            const r2Pct = (result.r2 * 100).toFixed(1);
+            html += `<div class="interpretation-box fade-in mt-4"><strong>Interpretation:</strong><br>`;
+            html += `The model explains <strong>${r2Pct}%</strong> of the variance in <strong>${yVar}</strong> (Adjusted R&sup2; = ${fmt(result.adjR2, 4)}).<br><br>`;
+            result.beta.forEach((b, i) => {
+                if (i === 0) { html += `The intercept (${fmt(b, 4)}) is the expected value of ${yVar} when all predictors are zero.<br>`; return; }
+                const sig = result.pVals[i] < 0.05;
+                html += `<strong>${labels[i]}</strong>: Each unit increase is associated with a ${b >= 0 ? 'increase' : 'decrease'} of ${Math.abs(fmt(b, 4))} in ${yVar} (${sig ? 'p < 0.05, significant' : 'not significant'}).<br>`;
+            });
+            html += `<br><strong>Assumptions to check:</strong> Linearity, independence of errors, homoscedasticity, normality of residuals, no multicollinearity.</div>`;
+            // Scatter of predicted vs actual
+            html += '<div class="chart-container fade-in mt-4"><div class="chart-header"><div class="card-title"><i class="fas fa-chart-area"></i> Predicted vs Actual</div></div><div class="chart-canvas-wrap"><canvas id="regChart"></canvas></div></div>';
+            document.getElementById('regResults').innerHTML = html;
+            // Draw regression chart
+            setTimeout(() => {
+                const ctx = document.getElementById('regChart');
+                if (!ctx) return;
+                if (App.charts.regChart) App.charts.regChart.destroy();
+                App.charts.regChart = new Chart(ctx, {
+                    type: 'scatter',
+                    data: {
+                        datasets: [{
+                            label: `${yVar}: Actual vs Predicted`,
+                            data: yArr.map((y, i) => ({ x: result.pred[i], y })),
+                            backgroundColor: 'rgba(34,211,238,0.5)',
+                            borderColor: 'rgba(34,211,238,0.8)',
+                            pointRadius: 4
+                        }, {
+                            label: 'Perfect Prediction Line',
+                            data: [{ x: Math.min(...yArr, ...result.pred), y: Math.min(...yArr, ...result.pred) }, { x: Math.max(...yArr, ...result.pred), y: Math.max(...yArr, ...result.pred) }],
+                            type: 'line',
+                            borderColor: 'rgba(248,113,113,0.8)',
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            borderWidth: 2
+                        }]
+                    },
+                    options: getChartOptions(`Predicted vs Actual — ${yVar}`, 'Predicted Value', 'Actual Value')
+                });
+            }, 100);
+        }
+
+        // ======================== CHARTS ========================
+        function getChartColors() {
+            const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+            return {
+                text: isDark ? '#c8d6e5' : '#334155',
+                grid: isDark ? 'rgba(148,163,184,0.1)' : 'rgba(148,163,184,0.2)',
+                tooltipBg: isDark ? '#1e293b' : '#ffffff',
+                tooltipText: isDark ? '#e2e8f0' : '#1e293b',
+                tooltipBorder: isDark ? '#334155' : '#e2e8f0'
+            };
+        }
+
+        function getChartOptions(title, xLabel, yLabel) {
+            const c = getChartColors();
+            return {
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    title: { display: !!title, text: title, color: c.text, font: { size: 15, family: 'Space Grotesk', weight: '600' } },
+                    legend: { labels: { color: c.text, font: { size: 12, family: 'DM Sans' }, usePointStyle: true, padding: 16 } },
+                    tooltip: { backgroundColor: c.tooltipBg, titleColor: c.tooltipText, bodyColor: c.tooltipText, borderColor: c.tooltipBorder, borderWidth: 1, padding: 10, cornerRadius: 6, bodyFont: { family: 'DM Sans' } }
+                },
+                scales: {
+                    x: { title: { display: !!xLabel, text: xLabel, color: c.text, font: { size: 12 } }, ticks: { color: c.text, font: { size: 11 }, maxTicksLimit: 30 }, grid: { color: c.grid } },
+                    y: { title: { display: !!yLabel, text: yLabel, color: c.text, font: { size: 12 } }, ticks: { color: c.text, font: { size: 11 } }, grid: { color: c.grid } }
+                }
+            };
+        }
+
+        const CHART_PALETTE = [
+            'rgba(34,211,238,0.7)', 'rgba(129,140,248,0.7)', 'rgba(52,211,153,0.7)',
+            'rgba(251,191,36,0.7)', 'rgba(248,113,113,0.7)', 'rgba(168,85,247,0.7)',
+            'rgba(236,72,153,0.7)', 'rgba(14,165,233,0.7)', 'rgba(132,204,22,0.7)',
+            'rgba(217,119,6,0.7)'
+        ];
+        const CHART_BORDERS = CHART_PALETTE.map(c => c.replace('0.7', '1'));
+
+        function drawChart() {
+            const type = document.getElementById('chartType').value;
+            const xVar = document.getElementById('chartXVar').value;
+            const yVar = document.getElementById('chartYVar').value;
+            const groupVar = document.getElementById('chartGroupVar').value;
+            if (!xVar) { toast('Select an X-axis variable.', 'warning'); return; }
+            if (type !== 'histogram' && type !== 'box' && type !== 'pie' && !yVar) { toast('Select a Y-axis variable.', 'warning'); return; }
+
+            document.getElementById('downloadChartBtn').style.display = 'inline-flex';
+            const container = document.getElementById('chartResults');
+
+            if (type === 'box') { drawBoxPlot(xVar, groupVar, container); return; }
+            if (type === 'histogram') { drawHistogram(xVar, container); return; }
+
+            let chartConfig;
+            const c = getChartColors();
+
+            if (type === 'scatter') {
+                const pts = App.rawData.filter(r => { const xv = parseFloat(r[xVar]), yv = parseFloat(r[yVar]); return !isNaN(xv) && !isNaN(yv); })
+                    .map(r => ({ x: parseFloat(r[xVar]), y: parseFloat(r[yVar]) }));
+                chartConfig = {
+                    type: 'scatter',
+                    data: { datasets: [{ label: `${xVar} vs ${yVar}`, data: pts, backgroundColor: CHART_PALETTE[0], borderColor: CHART_BORDERS[0], pointRadius: 5, pointHoverRadius: 8 }] },
+                    options: getChartOptions(`${yVar} vs ${xVar}`, xVar, yVar)
+                };
+            } else if (type === 'line') {
+                const isXNum = App.columnTypes[xVar] === 'numeric';
+                const labels = App.rawData.map(r => r[xVar]);
+                const datasets = groupVar ? buildGroupedDatasets(groupVar, yVar) : [{
+                    label: yVar, data: App.rawData.map(r => parseFloat(r[yVar]) || 0),
+                    borderColor: CHART_BORDERS[0], backgroundColor: CHART_PALETTE[0],
+                    fill: false, tension: 0.3, pointRadius: 3
+                }];
+                const opts = getChartOptions(`${yVar} by ${xVar}`, xVar, yVar);
+                if (!isXNum) { opts.scales.x.type = 'category'; }
+                chartConfig = { type: 'line', data: { labels, datasets }, options: opts };
+            } else if (type === 'bar') {
+                const isYNum = App.columnTypes[yVar] === 'numeric';
+                if (isYNum && !groupVar) {
+                    // Aggregate: mean of Y by X category
+                    const groups = {};
+                    App.rawData.forEach(r => { const k = String(r[xVar]); const v = parseFloat(r[yVar]); if (!isNaN(v)) { (groups[k] = groups[k] || []).push(v); } });
+                    const labels = Object.keys(groups);
+                    const values = labels.map(k => jStat.mean(groups[k]));
+                    chartConfig = {
+                        type: 'bar',
+                        data: { labels, datasets: [{ label: `Mean ${yVar}`, data: values, backgroundColor: CHART_PALETTE.slice(0, labels.length), borderColor: CHART_BORDERS.slice(0, labels.length), borderWidth: 1 }] },
+                        options: getChartOptions(`Mean ${yVar} by ${xVar}`, xVar, `Mean ${yVar}`)
+                    };
+                } else if (groupVar) {
+                    const groups = {};
+                    App.rawData.forEach(r => { const k = String(r[xVar]); const g = String(r[groupVar]); const v = parseFloat(r[yVar]); if (!isNaN(v)) { (groups[k] = groups[k] || {}); (groups[k][g] = groups[k][g] || []).push(v); } });
+                    const allGroupVals = [...new Set(App.rawData.map(r => String(r[groupVar])))];
+                    const labels = Object.keys(groups);
+                    const datasets = allGroupVals.map((g, gi) => ({
+                        label: g,
+                        data: labels.map(k => groups[k][g] ? jStat.mean(groups[k][g]) : 0),
+                        backgroundColor: CHART_PALETTE[gi % CHART_PALETTE.length],
+                        borderColor: CHART_BORDERS[gi % CHART_BORDERS.length],
+                        borderWidth: 1
+                    }));
+                    chartConfig = { type: 'bar', data: { labels, datasets }, options: getChartOptions(`${yVar} by ${xVar} (grouped)`, xVar, `Mean ${yVar}`) };
+                } else {
+                    // Count of categories
+                    const counts = {};
+                    App.rawData.forEach(r => { const k = String(r[yVar]); counts[k] = (counts[k] || 0) + 1; });
+                    const labels = Object.keys(counts);
+                    chartConfig = {
+                        type: 'bar',
+                        data: { labels, datasets: [{ label: `Count of ${yVar}`, data: labels.map(k => counts[k]), backgroundColor: CHART_PALETTE.slice(0, labels.length), borderColor: CHART_BORDERS.slice(0, labels.length), borderWidth: 1 }] },
+                        options: getChartOptions(`Distribution of ${yVar}`, yVar, 'Count')
+                    };
+                }
+            } else if (type === 'pie') {
+                const counts = {};
+                App.rawData.forEach(r => { const k = String(r[xVar]); counts[k] = (counts[k] || 0) + 1; });
+                const labels = Object.keys(counts).slice(0, 10);
+                chartConfig = {
+                    type: 'pie',
+                    data: { labels, datasets: [{ data: labels.map(k => counts[k]), backgroundColor: CHART_PALETTE.slice(0, labels.length), borderColor: getChartColors().tooltipBg, borderWidth: 2 }] },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'right', labels: { color: c.text, font: { size: 12, family: 'DM Sans' }, usePointStyle: true, padding: 12 } },
+                            title: { display: true, text: `Distribution of ${xVar}`, color: c.text, font: { size: 15, family: 'Space Grotesk', weight: '600' } },
+                            tooltip: { backgroundColor: c.tooltipBg, titleColor: c.tooltipText, bodyColor: c.tooltipText, borderColor: c.tooltipBorder, borderWidth: 1 }
+                        }
+                    }
+                };
+            }
+
+            container.innerHTML = '<div class="chart-container fade-in"><div class="chart-canvas-wrap" style="height:450px"><canvas id="mainChart"></canvas></div></div>';
+            setTimeout(() => {
+                if (App.charts.mainChart) App.charts.mainChart.destroy();
+                App.charts.mainChart = new Chart(document.getElementById('mainChart'), chartConfig);
+            }, 50);
+        }
+
+        function buildGroupedDatasets(groupVar, yVar) {
+            const groupVals = [...new Set(App.rawData.map(r => String(r[groupVar])))];
+            return groupVals.map((g, gi) => ({
+                label: g,
+                data: App.rawData.map(r => String(r[groupVar]) === g ? (parseFloat(r[yVar]) || 0) : null),
+                borderColor: CHART_BORDERS[gi % CHART_BORDERS.length],
+                backgroundColor: CHART_PALETTE[gi % CHART_PALETTE.length],
+                fill: false, tension: 0.3, pointRadius: 3, spanGaps: true
+            }));
+        }
+
+        function drawHistogram(colName, container) {
+            const vals = getNumeric(colName);
+            if (vals.length === 0) { toast('No numeric values found for histogram.', 'error'); return; }
+            const min = jStat.min(vals), max = jStat.max(vals);
+            const binCount = Math.max(5, Math.min(50, Math.ceil(Math.sqrt(vals.length))));
+            const binWidth = (max - min) / binCount || 1;
+            const bins = Array.from({ length: binCount }, () => 0);
+            vals.forEach(v => { let idx = Math.floor((v - min) / binWidth); if (idx >= binCount) idx = binCount - 1; bins[idx]++; });
+            const labels = bins.map((_, i) => (min + i * binWidth).toFixed(1));
+
+            container.innerHTML = '<div class="chart-container fade-in"><div class="chart-canvas-wrap" style="height:450px"><canvas id="mainChart"></canvas></div></div>';
+            setTimeout(() => {
+                if (App.charts.mainChart) App.charts.mainChart.destroy();
+                App.charts.mainChart = new Chart(document.getElementById('mainChart'), {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: [{ label: `Frequency — ${colName}`, data: bins, backgroundColor: 'rgba(34,211,238,0.6)', borderColor: 'rgba(34,211,238,1)', borderWidth: 1, barPercentage: 1.0, categoryPercentage: 1.0 }]
+                    },
+                    options: {
+                        ...getChartOptions(`Histogram of ${colName} (${binCount} bins)`, colName, 'Frequency'),
+                        scales: {
+                            ...getChartOptions('', '', '').scales,
+                            x: { ...getChartOptions('', '', '').scales.x, title: { display: true, text: colName, color: getChartColors().text } }
+                        }
+                    }
+                });
+            }, 50);
+        }
+
+        function drawBoxPlot(colName, groupVar, container) {
+            const isNum = App.columnTypes[colName] === 'numeric';
+            if (!isNum) { toast('Box plot requires a numeric variable.', 'error'); return; }
+
+            let groups;
+            if (groupVar) {
+                groups = {};
+                App.rawData.forEach(r => { const g = String(r[groupVar]); const v = parseFloat(r[colName]); if (!isNaN(v)) (groups[g] = groups[g] || []).push(v); });
+            } else {
+                groups = { [colName]: getNumeric(colName) };
+            }
+            const keys = Object.keys(groups);
+
+            // Build HTML box plot
+            let html = '<div class="card fade-in"><div class="card-header"><div class="card-title"><i class="fas fa-chart-bar"></i> Box Plot';
+            if (groupVar) html += ` — ${colName} by ${groupVar}`;
+            html += '</div></div>';
+            html += '<div style="overflow-x:auto;padding:20px 0"><div style="display:flex;align-items:flex-end;gap:24px;min-height:260px;padding:0 20px">';
+
+            const allVals = keys.flatMap(k => groups[k]);
+            const globalMin = jStat.min(allVals), globalMax = jStat.max(allVals);
+            const range = globalMax - globalMin || 1;
+            const plotH = 220;
+
+            keys.forEach((k, ki) => {
+                const v = groups[k];
+                if (v.length === 0) return;
+                const sorted = [...v].sort((a, b) => a - b);
+                const q1 = jStat.percentile(sorted, 0.25);
+                const med = jStat.median(sorted);
+                const q3 = jStat.percentile(sorted, 0.75);
+                const iqr = q3 - q1;
+                const lo = Math.max(globalMin, q1 - 1.5 * iqr);
+                const hi = Math.min(globalMax, q3 + 1.5 * iqr);
+                const outliers = sorted.filter(x => x < lo || x > hi);
+                const toY = val => plotH - ((val - globalMin) / range) * plotH;
+
+                const color = CHART_PALETTE[ki % CHART_PALETTE.length];
+                const border = CHART_BORDERS[ki % CHART_BORDERS.length];
+
+                html += `<div style="flex:0 0 80px;text-align:center;position:relative;height:${plotH + 30}px">`;
+                html += `<div style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:40px;height:${plotH}px">`;
+                // Whisker low
+                html += `<div style="position:absolute;left:50%;width:2px;height:${toY(q1) - toY(lo)}px;background:${border};bottom:${toY(lo)}px;transform:translateX(-50%)"></div>`;
+                html += `<div style="position:absolute;left:50%;width:16px;height:2px;background:${border};bottom:${toY(lo)}px;transform:translateX(-50%)"></div>`;
+                // Whisker high
+                html += `<div style="position:absolute;left:50%;width:2px;height:${toY(hi) - toY(q3)}px;background:${border};bottom:${toY(q3)}px;transform:translateX(-50%)"></div>`;
+                html += `<div style="position:absolute;left:50%;width:16px;height:2px;background:${border};bottom:${toY(hi)}px;transform:translateX(-50%)"></div>`;
+                // Box
+                const boxTop = toY(q3), boxBot = toY(q1), boxH = boxBot - boxTop;
+                html += `<div style="position:absolute;left:50%;transform:translateX(-50%);width:36px;height:${boxH}px;background:${color};border:2px solid ${border};border-radius:3px;bottom:${boxBot}px"></div>`;
+                // Median line
+                html += `<div style="position:absolute;left:50%;width:36px;height:3px;background:#fff;bottom:${toY(med)}px;transform:translateX(-50%);border-radius:1px"></div>`;
+                // Outliers
+                outliers.forEach(o => {
+                    html += `<div style="position:absolute;left:50%;width:8px;height:8px;background:${border};border-radius:50%;bottom:${toY(o) - 4}px;transform:translateX(-50%)"></div>`;
+                });
+                html += '</div>';
+                // Label
+                const shortLabel = k.length > 10 ? k.slice(0, 9) + '…' : k;
+                html += `<div style="margin-top:8px;font-size:11px;color:var(--text-secondary);word-break:break-all">${shortLabel}</div>`;
+                html += `<div style="font-size:10px;color:var(--text-muted)">n=${v.length}</div>`;
+                html += '</div>';
+            });
+            html += '</div>';
+            // Y-axis labels
+            html += `<div style="display:flex;justify-content:space-between;padding:0 20px;margin-top:8px;font-size:10px;color:var(--text-muted)"><span>${fmt(globalMin, 2)}</span><span>${fmt((globalMin + globalMax) / 2, 2)}</span><span>${fmt(globalMax, 2)}</span></div>`;
+            html += '</div></div>';
+
+            // Summary stats table
+            html += '<div class="card fade-in mt-4"><div class="card-header"><div class="card-title"><i class="fas fa-table"></i> Box Plot Statistics</div></div>';
+            html += '<div class="table-wrap"><table class="results-table"><thead><tr><th>Group</th><th>n</th><th>Min</th><th>Q1</th><th>Median</th><th>Q3</th><th>Max</th><th>IQR</th><th>Outliers</th></tr></thead><tbody>';
+            keys.forEach(k => {
+                const v = groups[k];
+                if (v.length === 0) return;
+                const q1 = jStat.percentile(v, 0.25), med = jStat.median(v), q3 = jStat.percentile(v, 0.75);
+                const iqr = q3 - q1;
+                const outliers = v.filter(x => x < q1 - 1.5 * iqr || x > q3 + 1.5 * iqr).length;
+                html += `<tr><td><strong>${k}</strong></td><td>${v.length}</td><td>${fmt(jStat.min(v), 2)}</td><td>${fmt(q1, 2)}</td><td>${fmt(med, 2)}</td><td>${fmt(q3, 2)}</td><td>${fmt(jStat.max(v), 2)}</td><td>${fmt(iqr, 2)}</td><td class="${outliers > 0 ? 'text-warning' : ''}">${outliers}</td></tr>`;
+            });
+            html += '</tbody></table></div></div>';
+
+            document.getElementById('downloadChartBtn').style.display = 'none';
+            container.innerHTML = html;
+        }
+
+        function downloadChart() {
+            const canvas = document.getElementById('mainChart');
+            if (!canvas) { toast('No chart to download.', 'warning'); return; }
+            const link = document.createElement('a');
+            link.download = 'statforge-chart.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            toast('Chart downloaded.', 'success');
+        }
+
+        // ======================== CSV EXPORT ========================
+        function exportCsv() {
+            if (App.rawData.length === 0) { toast('No data to export.', 'warning'); return; }
+            const csv = Papa.unparse(App.rawData, { columns: App.headers });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'statforge-export.csv';
+            link.click();
+            URL.revokeObjectURL(link.href);
+            toast('CSV exported successfully.', 'success');
+        }
+
+        function clearData() {
+            App.rawData = []; App.headers = []; App.columnTypes = {};
+            App.currentPage = 1; App.sortCol = null; App.searchQuery = '';
+            document.getElementById('dataBadge').style.display = 'none';
+            Object.values(App.charts).forEach(c => { if (c && c.destroy) c.destroy(); });
+            App.charts = {};
+            ['descResults', 'corrResults', 'hypResults', 'regResults', 'chartResults'].forEach(id => {
+                document.getElementById(id).innerHTML = '';
+            });
+            renderTable(); renderSummaryCards();
+            toast('Data cleared.', 'info');
+        }
+
+        function copyTable(btn) {
+            const card = btn.closest('.card');
+            const table = card.querySelector('table');
+            if (!table) { toast('No table to copy.', 'warning'); return; }
+            let text = '';
+            table.querySelectorAll('tr').forEach(tr => {
+                const cells = [...tr.querySelectorAll('th, td')].map(c => c.textContent.trim().replace(/\s+/g, ' '));
+                text += cells.join('\t') + '\n';
+            });
+            navigator.clipboard.writeText(text).then(() => toast('Table copied to clipboard!', 'success'))
+                .catch(() => {
+                    const ta = document.createElement('textarea');
+                    ta.value = text; document.body.appendChild(ta); ta.select();
+                    document.execCommand('copy'); document.body.removeChild(ta);
+                    toast('Table copied!', 'success');
+                });
+        }
+
+        function downloadTableCsv(btn, filename) {
+            const card = btn.closest('.card');
+            const table = card.querySelector('table');
+            if (!table) { toast('No table to download.', 'warning'); return; }
+            let csv = '';
+            table.querySelectorAll('tr').forEach(tr => {
+                const cells = [...tr.querySelectorAll('th, td')].map(c => {
+                    let t = c.textContent.trim().replace(/\s+/g, ' ');
+                    if (t.includes(',') || t.includes('"') || t.includes('\n')) t = '"' + t.replace(/"/g, '""') + '"';
+                    return t;
+                });
+                csv += cells.join(',') + '\n';
+            });
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = (filename || 'table') + '.csv';
+            link.click();
+            URL.revokeObjectURL(link.href);
+            toast('CSV downloaded.', 'success');
+        }
+
+        // ======================== FILE PARSING ========================
+        function parseFile(file) {
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (ext === 'json') {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    try {
+                        let data = JSON.parse(e.target.result);
+                        if (!Array.isArray(data)) { toast('JSON must be an array of objects.', 'error'); return; }
+                        loadData(data);
+                        switchPanel('table');
+                    } catch (err) { toast('Invalid JSON: ' + err.message, 'error'); }
+                };
+                reader.readAsText(file);
+            } else {
+                Papa.parse(file, {
+                    header: true, skipEmptyLines: true, dynamicTyping: false,
+                    complete: r => { if (r.data.length === 0) { toast('No data rows found.', 'error'); return; } loadData(r.data); switchPanel('table'); },
+                    error: err => toast('Parse error: ' + err.message, 'error')
+                });
+            }
+        }
+
+        function parsePaste() {
+            const text = document.getElementById('pasteArea').value.trim();
+            if (!text) { toast('Paste area is empty.', 'warning'); return; }
+            const delim = text.includes('\t') ? '\t' : ',';
+            const result = Papa.parse(text, { header: true, skipEmptyLines: true, delimiter: delim });
+            if (result.data.length === 0) { toast('No valid rows found in pasted data.', 'error'); return; }
+            loadData(result.data);
+            switchPanel('table');
+        }
+
+        // ======================== UI NAVIGATION ========================
+        function switchPanel(name) {
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            const panel = document.getElementById('panel-' + name);
+            const nav = document.querySelector(`.nav-item[data-panel="${name}"]`);
+            if (panel) panel.classList.add('active');
+            if (nav) nav.classList.add('active');
+            // Close mobile sidebar
+            document.getElementById('sidebar').classList.remove('open');
+        }
+
+        // ======================== INITIALIZATION ========================
+        document.addEventListener('DOMContentLoaded', () => {
+            // Theme toggle
+            const saved = localStorage.getItem('statforge-theme');
+            if (saved) document.documentElement.setAttribute('data-theme', saved);
+            document.getElementById('themeToggle').addEventListener('click', () => {
+                const current = document.documentElement.getAttribute('data-theme');
+                const next = current === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', next);
+                localStorage.setItem('statforge-theme', next);
+                // Redraw charts if any
+                if (App.charts.mainChart) { /* user can re-draw */ }
+            });
+
+            // Sidebar nav
+            document.querySelectorAll('.nav-item[data-panel]').forEach(item => {
+                item.addEventListener('click', () => switchPanel(item.dataset.panel));
+            });
+
+            // Mobile menu toggle
+            document.getElementById('menuToggle').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.toggle('open');
+            });
+
+            // File upload
+            const dropZone = document.getElementById('dropZone');
+            const fileInput = document.getElementById('fileInput');
+            dropZone.addEventListener('click', () => fileInput.click());
+            dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+            dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+            dropZone.addEventListener('drop', e => {
+                e.preventDefault(); dropZone.classList.remove('dragover');
+                if (e.dataTransfer.files.length) parseFile(e.dataTransfer.files[0]);
+            });
+            fileInput.addEventListener('change', e => { if (e.target.files.length) parseFile(e.target.files[0]); });
+
+            // Paste
+            document.getElementById('parsePasteBtn').addEventListener('click', parsePaste);
+
+            // Sample datasets
+            document.getElementById('sampleExpBtn').addEventListener('click', () => { loadData(genClinicalTrial()); switchPanel('table'); });
+            document.getElementById('sampleSurveyBtn').addEventListener('click', () => { loadData(genSurveyData()); switchPanel('table'); });
+            document.getElementById('sampleIrisBtn').addEventListener('click', () => { loadData(genIrisData()); switchPanel('table'); });
+
+            // Table controls
+            document.getElementById('tableSearch').addEventListener('input', e => {
+                App.searchQuery = e.target.value;
+                App.currentPage = 1;
+                renderTable();
+            });
+            document.getElementById('rowsPerPageSelect').addEventListener('change', e => {
+                App.rowsPerPage = parseInt(e.target.value);
+                App.currentPage = 1;
+                renderTable();
+            });
+            document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+            document.getElementById('clearDataBtn').addEventListener('click', clearData);
+
+            // Descriptive stats
+            document.getElementById('calcDescBtn').addEventListener('click', calcDescriptive);
+
+            document.getElementById('calcFreqBtn').addEventListener('click', calcFrequencyTable);
+            document.getElementById('calcCrossBtn').addEventListener('click', calcCrossTab);
+            // Correlation
+            document.getElementById('calcCorrBtn').addEventListener('click', calcCorrelation);
+
+            // Descriptive tabs
+            document.querySelectorAll('#panel-descriptive .tab-btn[data-tab]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('#panel-descriptive .tab-btn[data-tab]').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    ['desc-summary', 'desc-freq', 'desc-crosstab'].forEach(t => {
+                        const el = document.getElementById('tab-' + t);
+                        if (el) el.style.display = t === btn.dataset.tab ? 'block' : 'none';
+                    });
+                });
+            });
+
+            // Hypothesis test tabs
+            document.querySelectorAll('#panel-hypothesis .tab-btn[data-tab]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    ['ttest', 'anova', 'chi2'].forEach(t => {
+                        const el = document.getElementById('tab-' + t);
+                        if (el) el.style.display = t === btn.dataset.tab ? 'block' : 'none';
+                    });
+                    document.getElementById('hypResults').innerHTML = '';
+                });
+            });
+
+            // Hypothesis tests
+            document.getElementById('calcTtBtn').addEventListener('click', calcTTest);
+            document.getElementById('calcAnovaBtn').addEventListener('click', calcAnova);
+            document.getElementById('calcChi2Btn').addEventListener('click', calcChiSquare);
+
+            // Regression
+            document.getElementById('calcRegBtn').addEventListener('click', calcRegression);
+
+            // Charts
+            document.getElementById('chartType').addEventListener('change', e => {
+                const t = e.target.value;
+                const yG = document.getElementById('chartYGroup');
+                const gG = document.getElementById('chartGroupGroup');
+                if (t === 'histogram' || t === 'pie') { yG.style.display = 'none'; }
+                else { yG.style.display = 'block'; }
+                if (t === 'histogram' || t === 'box' || t === 'pie') { gG.style.display = 'none'; }
+                else { gG.style.display = 'block'; }
+                document.getElementById('downloadChartBtn').style.display = 'none';
+                document.getElementById('chartResults').innerHTML = '';
+            });
+            document.getElementById('drawChartBtn').addEventListener('click', drawChart);
+            document.getElementById('downloadChartBtn').addEventListener('click', downloadChart);
+
+            // Initial render
+            renderTable();
+            renderSummaryCards();
+        });
+    </script>
+</body>
+
+</html>

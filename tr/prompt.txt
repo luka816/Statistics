@@ -1,0 +1,8 @@
+I want to make changes to my program:
+1. When I import data, I want to have a dropdown menu on the first page where I can select any one or more columns selected in the data and only these columns will appear in the table.
+2. I also want to have a filter functionality for each column (like Excel has)
+3. In addition to descriptive statistics, I want to be able to create tables, cross-tabs and regular ones. (Both quantitative and percentage. (Like Excel has)
+4. I also want to be able to create tables, copy the results, download them.
+
+You don't want to rewrite the entire file, just tell me the location of the code, the function, how to change it, I will find it and change it.
+here is my current code of page;
